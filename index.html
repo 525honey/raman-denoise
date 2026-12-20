@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html data-page-node-id="K5LxSUJNYssuc8sViUZW2K" lang="zh-CN"><head data-page-node-id="MHpcbcHewbQJoPDcKaocoh">
+  <meta data-page-node-id="k4n4PlB4CjFFJKpzOe61rs" charset="UTF-8">
+  <meta data-page-node-id="tCMZCkBAU10c1HWtjpB5BW" name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-page-node-id="FB1xcFlmmlahyhFqWxBUtq" data-pnid-children="YzME2kTEGDCMvNuIsdxVkj">Raman Denoise Lab · 拉曼光谱智能去噪平台</title>
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <link data-page-node-id="H6rfMS9sN6RJYXlCEqTCot" rel="stylesheet" href="css/style.css">
+</head>
+<body data-page-node-id="WojVWFd5XdGFeHKZEdmQ37">
+  <div data-page-node-id="gBRHE0iARUru4DZaIqd1Yk" class="grid-bg" aria-hidden="true"></div>
+
+  <header data-page-node-id="PheR4wFdm4MReUSYCwybEl" class="site-header">
+    <div data-page-node-id="kajC4ydnEPYX7V2m3bc8C0" class="header-inner">
+      <div data-page-node-id="iXEosWcHkDleAeojCEKTwv" class="brand">
+        <svg data-page-node-id="EZUygwEy3Pydvh1tZ2Mknl" class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path data-page-node-id="FZk5cOgATeRkJRO7J6leVU" d="M2 24 L7 20 L11 22 L15 8 L19 18 L23 15 L27 26 L30 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <div data-page-node-id="TQhEaUxhLHG9HWsxBbADJg">
+          <div data-page-node-id="bVOxAH0FiO1nnMOiPALBNE" class="brand-name">Raman Denoise Lab</div>
+          <div data-page-node-id="RyM40HOImHiic0lJufWJ3g" class="brand-sub">拉曼光谱智能去噪平台</div>
+        </div>
+      </div>
+      <div data-page-node-id="nVIO0LDiB0M7rBJ0GUHWGx" class="header-status">
+        <span data-page-node-id="aosDiIHYq3Ucaa1bNfoxip" class="status-dot"></span>
+        <span data-page-node-id="hBZ1lcl0vCMRNEb8x2ZjKK" id="system-status">系统就绪</span>
+      </div>
+    </div>
+  </header>
+
+  <main data-page-node-id="EtvLfP1xBAR1eLqFUgdrcf" class="page">
+    <section data-page-node-id="r8SX0MFc7sSXIx93HhHSJW" class="hero">
+      <div data-page-node-id="QRkolAArmjpLmH27PGZb3o" class="hero-tag">SIGNAL PROCESSING / 信号处理工作台</div>
+      <h1 data-page-node-id="cGY7ITLcGzzmdTquNwdZax">让每一条光谱<span data-page-node-id="pvamwgOIeR9W5sT2HGE5qL" class="accent">回归清晰</span></h1>
+      <p data-page-node-id="aWeHwGaAwhFmM5704xDuHc">上传含噪拉曼信号，选择去噪模型并调节参数，实时预览去噪效果，一键导出结果数据。</p>
+      <div data-page-node-id="9DA7GyEFoD7kvb6BxWPDhH" class="hero-meta">
+        <span data-page-node-id="Jum608ru7pLH0F2mTbrztx">输入 → 选模型 → 调参 → 输出</span>
+        <span data-page-node-id="e46THWS61o5Xh6ebHI7nOX" class="divider"></span>
+        
+      </div>
+    </section>
+
+    <section data-page-node-id="O7V5cm7WIt0P2eN9Coap1z" class="pipeline" aria-label="去噪工作流">
+      <div data-page-node-id="55CYf8VdprhpLcgjT4SxNA" class="step-line" aria-hidden="true"></div>
+
+      <!-- ========== 模块 1：信号输入（负责人 C）========== -->
+      <article data-page-node-id="EVemgDrCAmQjZC4oDjlUTn" class="module-card" id="module-input">
+        <div data-page-node-id="CMOORHs1oDRbAzsOqpnB9X" class="card-head">
+          <span data-page-node-id="TyZuBGCGbJb7szTOJZ9KNc" class="step-badge">01</span>
+          <div data-page-node-id="HCd8IeZ9JEBbflXsEre52D">
+            <h2 data-page-node-id="8VY4tAuACOE8utD2iOPFxB">信号输入</h2>
+            
+          </div>
+        </div>
+        <div data-page-node-id="scbHaTEE7eHBn9vAMJ7GLn" class="card-body">
+          <div data-page-node-id="yyDHo8usuzAzn4v3hh1vzU" class="drop-zone" id="drop-zone" tabindex="0">
+            <svg data-page-node-id="6PFU4NZ5dxrhuaWJ9TsV2k" viewBox="0 0 24 24" class="drop-icon" aria-hidden="true">
+              <path data-page-node-id="p2HhtgQAfzTlQt89fhlUFG" d="M12 16V4m0 0L7 9m5-5l5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <p data-page-node-id="W3bOjrcJIGN4IZT4w0C8ze">拖拽光谱文件到此处，或 <button data-page-node-id="00i6yDb7bPRzjnNPRenRp0" type="button" class="link-btn" id="browse-btn">浏览文件</button></p>
+            <p data-page-node-id="hl0kwhddAHmFnlNVHFB2ir" class="hint">支持 .txt / .csv / .asc / .json（两列：拉曼位移, 强度）</p>
+          </div>
+          <input data-page-node-id="WHZKHIbstJTb1Gi5nEYs6I" type="file" id="file-input" accept=".txt,.csv,.asc,.json" hidden="">
+          <div data-page-node-id="CZOxhSp3MNAloP5wn2VOCj" class="or-row"><span data-page-node-id="5AWPqqTQo7uRkAExDCPK2j">或</span></div>
+          <label data-page-node-id="Ogscqvc7hzNzCr0J5nX72T" class="field-label" for="raw-input">直接粘贴数据</label>
+          <textarea data-page-node-id="7tIVyfo1ExzHyQRL4MKSzc" id="raw-input" class="data-input" rows="4" placeholder="每行一组：520.3  1842.6
+521.1  1901.2
+..."></textarea>
+          <div data-page-node-id="ggQJoQvc48ho0L0MYw7YMJ" class="row-actions">
+            <button data-page-node-id="OEnNokVCS7WyIwea1VfAJ5" type="button" class="btn btn-ghost" id="load-demo-btn">载入示例光谱</button>
+            <span data-page-node-id="2nIxIAhAH20O3ZedDX04MG" class="data-stat" id="input-stat">等待输入</span>
+          </div>
+          <div data-page-node-id="OrZPc52Llt1NdJ20q5b2hP" class="mini-chart" id="input-preview">
+            <span data-page-node-id="25aqRDbTtC81i5ZvW20hnC" class="chart-placeholder">信号预览区</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- ========== 模块 2：模型选择（负责人 B）========== -->
+      <article data-page-node-id="fcPhSeKl8oDar9Dlekva5x" class="module-card" id="module-model">
+        <div data-page-node-id="qxyhsnoDhBTCo30vrOI53N" class="card-head">
+          <span data-page-node-id="oer849VDGGOITadA0xDGkL" class="step-badge">02</span>
+          <div data-page-node-id="5fGPREYC6NtobJeBTQjBp5">
+            <h2 data-page-node-id="0rNJS7K1cgBn9wzHmUxqUa">模型选择</h2>
+            
+          </div>
+        </div>
+        <div data-page-node-id="L960hahyTgilXew36DB62e" class="card-body">
+          <div data-page-node-id="vCk2XvZyBQtMbtl8XkeI46" class="model-list" id="model-list" role="radiogroup" aria-label="选择去噪模型">
+            <label data-page-node-id="LfVJjdXKiuUAxVz8TzEwGI" class="model-option">
+              <input data-page-node-id="6gJYvuAioGbEPZTJrmDfoE" type="radio" name="denoise-model" value="wavelet" checked="">
+              <span data-page-node-id="RbFARdwnaOJ5prjRt2zvBV" class="model-content">
+                <span data-page-node-id="96znl9mD5WO3hXNPb0cpqg" class="model-name">小波阈值去噪</span>
+                <span data-page-node-id="yJEJMOvHN9Q4U8P8Jej10D" class="model-desc">Wavelet Threshold · 保留尖峰特征</span>
+              </span>
+              <span data-page-node-id="infBsi5uyjCOSggY8EE9ht" class="radio-mark"></span>
+            </label>
+            <label data-page-node-id="AlMbAFTqPGOmuozpGV1qaL" class="model-option">
+              <input data-page-node-id="6LX3rDCbrMs4DQnSOtI7ov" type="radio" name="denoise-model" value="savgol">
+              <span data-page-node-id="tAacRF4MLWRmnx5L1pKeSz" class="model-content">
+                <span data-page-node-id="WIGHZgn4l1BAX9vqBMLsR0" class="model-name">Savitzky-Golay 平滑</span>
+                <span data-page-node-id="6WSGBVPv9PpHCqeWGou7FL" class="model-desc">多项式拟合 · 保持峰形</span>
+              </span>
+              <span data-page-node-id="58IB9V3t2ONalN61eEFdbf" class="radio-mark"></span>
+            </label>
+            <label data-page-node-id="8b6JrTUKGCAJGB2aPA5FWJ" class="model-option">
+              <input data-page-node-id="VeHVPSJRkyGFYhnsXI0A3N" type="radio" name="denoise-model" value="median">
+              <span data-page-node-id="BO526nvtIdT7HRcFQnaSBG" class="model-content">
+                <span data-page-node-id="oXdj69BcGHW0Ck5ClPqMc5" class="model-name">中值滤波</span>
+                <span data-page-node-id="gZ2nYrc6ZdAZx6WBKhAYCv" class="model-desc">Median Filter · 抑制脉冲噪声</span>
+              </span>
+              <span data-page-node-id="J1rtXx9jKHUxh4tf3zWIU9" class="radio-mark"></span>
+            </label>
+            <label data-page-node-id="4DPkabfAyoSmlRzCWDiwnA" class="model-option">
+              <input data-page-node-id="eaYoNBgvxxAe1IW72kLLt0" type="radio" name="denoise-model" value="deep">
+              <span data-page-node-id="zg17WRId9y0wD9RUk8U75f" class="model-content">
+                <span data-page-node-id="ZOQFCFkxoXcZXmh4gG1tGC" class="model-name">深度学习模型</span>
+                <span data-page-node-id="VNZXEEWFwWlY2Q5E8Vlre7" class="model-desc">Neural Denoiser · 高精度重建</span>
+              </span>
+              <span data-page-node-id="fzTKas7yttKf8Bs0z9IOFx" class="radio-mark"></span>
+            </label>
+          </div>
+          <p data-page-node-id="Oi2OFiVOmiFcGsmNy2gTVi" class="hint model-hint">所选模型将决定下一步可调参数。</p>
+        </div>
+      </article>
+
+      <!-- ========== 模块 3：参数调节（负责人 B）========== -->
+      <article data-page-node-id="vNUeWIAuBYDhMBpxhCM7nE" class="module-card" id="module-param">
+        <div data-page-node-id="1kaHHZpzAPy3zVCQR3xvZw" class="card-head">
+          <span data-page-node-id="XgkSPnqRareHaAlEVMkCxU" class="step-badge">03</span>
+          <div data-page-node-id="0nlJNN7xZgvE6Q4nbRRCWW">
+            <h2 data-page-node-id="92qRF4DabEAWFbwKPbDaAX">参数调节</h2>
+            
+          </div>
+        </div>
+        <div data-page-node-id="wb8nc24PGU6TOimN9CmCqN" class="card-body">
+          <div data-page-node-id="Kd4EyzP2UPellNdcyTPe9r" class="param-context" id="param-context">当前模型：小波阈值去噪</div>
+          <div data-page-node-id="iKT9uWEk7dftS62NSljOr7" class="param-list" id="param-list">
+            <div data-page-node-id="DJ94nDGZA6UpUUtnVVA4Qs" class="param-row">
+              <div data-page-node-id="EyB58tbGt7ROtaTT3Tdzob" class="param-label"><span data-page-node-id="4x0fa4CqXBDMzZfUU2gxv4">分解层数</span><output data-page-node-id="xNoI0HEkoBwBPBr1HEEGTI" id="out-levels">4</output></div>
+              <input data-page-node-id="EVep0oNsyQMbeGDGkw4eVi" type="range" id="param-levels" min="1" max="8" value="4">
+            </div>
+            <div data-page-node-id="ZuJvBDuMLzqEVyLc3Sgq8X" class="param-row">
+              <div data-page-node-id="uAZKaBQJqGXuF7HUM41Ux3" class="param-label"><span data-page-node-id="7gGmzqscHCktYEDcdBY3OU">阈值系数</span><output data-page-node-id="qVKEtR7NWqOpGA8x44zU8h" id="out-threshold">0.50</output></div>
+              <input data-page-node-id="o3kFzGBfzCcY2EvVQ6AVO2" type="range" id="param-threshold" min="0" max="100" value="50">
+            </div>
+            <div data-page-node-id="9mAcD5HRiAPR4nupFESMSr" class="param-row">
+              <div data-page-node-id="LBHLpalz3jdWu4arwHJYr3" class="param-label"><span data-page-node-id="JZOCBfKm659JRRJfC94X84">小波基</span><output data-page-node-id="yJawYorZxRnqxnD3whI5yq" id="out-wavelet">db4</output></div>
+              <select data-page-node-id="4CiPmlrKbB8QPdXUCqpPD8" id="param-wavelet" class="select-ctrl">
+                <option data-page-node-id="w4I4F9RxH2eA5PYEvJ5oaX" value="db4">db4</option>
+                <option data-page-node-id="CPYCOOR7DZgjqSOSGyVChs" value="sym8">sym8</option>
+                <option data-page-node-id="4gdWHn7bQmsq9kZh9tREyA" value="coif2">coif2</option>
+              </select>
+            </div>
+          </div>
+          <div data-page-node-id="yvCv8wvFCHBz5HhvF7vYcD" class="row-actions">
+            <button data-page-node-id="9qfRqELMK1y5mJVVlruvm0" type="button" class="btn btn-ghost" id="reset-params-btn">重置参数</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- ========== 模块 4：结果输出（负责人 C）========== -->
+      <article data-page-node-id="HCFA3CDdrBjxSvTxriwOvF" class="module-card" id="module-output">
+        <div data-page-node-id="QOkBKtPpbFEkxL9hkAm1Je" class="card-head">
+          <span data-page-node-id="2gb7ouh1P0DA4aRxvavEkc" class="step-badge">04</span>
+          <div data-page-node-id="4m9zr5XNg0Co7HouEdpoei">
+            <h2 data-page-node-id="DA12bKK8FkeCYo4HAGB5E0">结果输出</h2>
+            
+          </div>
+        </div>
+        <div data-page-node-id="yoa69breg0QSRizDMTp3Hc" class="card-body">
+          <div data-page-node-id="bvpUXTDbeZ8Ylxt0luvke8" class="output-chart" id="output-chart">
+            <span data-page-node-id="4JOQwfAXahkGBH3logibEs" class="chart-placeholder">去噪前后对比曲线</span>
+          </div>
+          <div data-page-node-id="6coQGbJcECOeYInk97sIFa" class="metrics" id="metrics">
+            <div data-page-node-id="ucqlCtwOQ3dBRxRQ61tZVG" class="metric"><span data-page-node-id="3LSanGkX5i5Du2FpDyVBVW">信噪比 SNR</span><strong data-page-node-id="NHyCRcUYFLA4EY5BuenAGH" id="metric-snr">—</strong></div>
+            <div data-page-node-id="OQwgG72DhKC6C4M2shezcF" class="metric"><span data-page-node-id="OQG9nsIEztCGQDyASsmLg7">均方误差 MSE</span><strong data-page-node-id="3GVPR73uCC2ybyxKeKYowa" id="metric-mse">—</strong></div>
+          </div>
+          <button data-page-node-id="M7YNTDKiQc5AC1WKNOGcpm" type="button" class="btn btn-primary btn-run" id="run-btn">执行去噪处理</button>
+          <div data-page-node-id="00HQXyEXGXx8QmoaD7lgOa" class="download-row">
+            <label data-page-node-id="Nl5hT7Jc5use9iJCwgL6xf" class="field-label" for="export-format">导出格式</label>
+            <select data-page-node-id="0sdy7QVL5MHRKGbCvri9Bw" id="export-format" class="select-ctrl">
+              <option data-page-node-id="9Obsp0g5NnfO0eQ1lw5XCb" value="csv">CSV (.csv)</option>
+              <option data-page-node-id="oHzUjqDfnDAzHUVdOEDVE5" value="txt">文本 (.txt)</option>
+              <option data-page-node-id="NS8qv0LiHQWd5lBBJBJqwz" value="json">JSON (.json)</option>
+            </select>
+            <button data-page-node-id="P80uw7tNs0JYRw7b23Ha63" type="button" class="btn btn-outline" id="download-btn" disabled="">下载结果</button>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer data-page-node-id="hdrKHGfeLgSgkwd8hbxmZL" class="site-footer">
+    <span data-page-node-id="pEcnPPWdATd1qyCGbBIcZK">Raman Denoise Lab · 模块化骨架 v0.1</span>
+    
+  </footer>
+
+  <script data-page-node-id="ThhLYkelt2r2kLVmOYH5lU" src="js/config.js"></script>
+  <script data-page-node-id="wsv0uv6jKZeeTbmHDEC4t0" src="js/input-module.js"></script>
+  <script data-page-node-id="R1MahmLs6G20cUnfOtjrtx" src="js/model-module.js"></script>
+  <script data-page-node-id="qWsXsl83SUCiHhwql7LH37" src="js/param-module.js"></script>
+  <script data-page-node-id="GDNcu79tTpSfQNIBH3kRYy" src="js/output-module.js"></script>
+  <script data-page-node-id="W3V359sMbD0CTWDH8urlKK" src="js/main.js"></script>
+
+
+</body></html>
