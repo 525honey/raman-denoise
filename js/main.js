@@ -16,14 +16,19 @@
 
   function boot() {
     // 1. 各模块自初始化（顺序无强依赖，均通过事件总线通信）
+    R.Simulator.init();
     R.Input.init();
     R.Model.init();
     R.Params.init();
     R.Output.init();
+    R.AI.init();
 
-    // 2. 输入就绪时提示
+    // 2. 状态提示
     R.Bus.on(R.EVENTS.SIGNAL_READY, () => setStatus('信号已载入'));
     R.Bus.on(R.EVENTS.MODEL_CHANGED, p => setStatus('模型：' + p.name));
+    R.Bus.on(R.EVENTS.PEAKS_READY, peaks => {
+      if (peaks.length) setStatus('检测到 ' + peaks.length + ' 个特征峰');
+    });
 
     // 3. 执行去噪：A 只负责调用 B 的算法、把结果交给 C 渲染
     document.getElementById('run-btn').addEventListener('click', () => {

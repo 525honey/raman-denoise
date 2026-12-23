@@ -18,3 +18,4 @@ Thumbs.db
 
 # 本地预览与发布标记（不入库）
 .wbapp_*.genie
+.workbuddy/

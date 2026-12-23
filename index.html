@@ -31,11 +31,70 @@
     <section data-page-node-id="r8SX0MFc7sSXIx93HhHSJW" class="hero">
       <div data-page-node-id="QRkolAArmjpLmH27PGZb3o" class="hero-tag">SIGNAL PROCESSING / 信号处理工作台</div>
       <h1 data-page-node-id="cGY7ITLcGzzmdTquNwdZax">让每一条光谱<span data-page-node-id="pvamwgOIeR9W5sT2HGE5qL" class="accent">回归清晰</span></h1>
-      <p data-page-node-id="aWeHwGaAwhFmM5704xDuHc">上传含噪拉曼信号，选择去噪模型并调节参数，实时预览去噪效果，一键导出结果数据。</p>
+      <p data-page-node-id="aWeHwGaAwhFmM5704xDuHc">模拟真实仪器采集拉曼信号，选择去噪模型并调节参数，得到干净光谱后由大语言模型解析各个特征峰。</p>
       <div data-page-node-id="9DA7GyEFoD7kvb6BxWPDhH" class="hero-meta">
         <span data-page-node-id="Jum608ru7pLH0F2mTbrztx">输入 → 选模型 → 调参 → 输出</span>
         <span data-page-node-id="e46THWS61o5Xh6ebHI7nOX" class="divider"></span>
         
+      </div>
+    </section>
+
+    <!-- ========== 扩展模块 00：虚拟仪器仿真采集（负责人 C）========== -->
+    <section class="sim-panel" id="sim-panel" aria-label="虚拟光谱仪仿真采集">
+      <div class="panel-head">
+        <div>
+          <div class="panel-tag">00 / VIRTUAL INSTRUMENT · 仿真采集</div>
+          <h2>虚拟拉曼光谱仪</h2>
+        </div>
+        <span class="panel-owner">负责人 C · 扩展模块</span>
+      </div>
+      <div class="sim-body">
+        <div class="sim-controls">
+          <div class="sim-grid">
+            <label class="sim-field"><span>样品类型</span>
+              <select id="sim-sample" class="select-ctrl">
+                <option value="silicon">单晶硅片</option>
+                <option value="graphene">石墨烯薄膜</option>
+                <option value="benzene">苯液体</option>
+                <option value="mix" selected>复合样品</option>
+              </select>
+            </label>
+            <label class="sim-field"><span>激发波长</span>
+              <select id="sim-laser" class="select-ctrl">
+                <option value="532" selected>532 nm</option>
+                <option value="633">633 nm</option>
+                <option value="785">785 nm</option>
+              </select>
+            </label>
+            <label class="sim-field"><span>激光功率 <output id="out-sim-power">60%</output></span>
+              <input type="range" id="sim-power" min="1" max="100" value="60" />
+            </label>
+            <label class="sim-field"><span>积分时间 <output id="out-sim-integration">1.0 s</output></span>
+              <input type="range" id="sim-integration" min="1" max="100" value="20" />
+            </label>
+            <label class="sim-field"><span>累加次数 <output id="out-sim-acc">8 次</output></span>
+              <input type="range" id="sim-accumulations" min="1" max="32" value="8" />
+            </label>
+            <label class="sim-field"><span>噪声强度 <output id="out-sim-noise">55%</output></span>
+              <input type="range" id="sim-noise" min="0" max="100" value="55" />
+            </label>
+          </div>
+          <p class="hint" id="sim-laser-hint">短波长激发强，荧光背景明显 · 样品：复合样品</p>
+          <div class="sim-toggles">
+            <label><input type="checkbox" id="sim-fluorescence" checked /> 荧光背景</label>
+            <label><input type="checkbox" id="sim-cosmic" checked /> 宇宙尖峰</label>
+          </div>
+        </div>
+        <div class="sim-console">
+          <div class="sim-screen" id="sim-screen">
+            <div class="sim-screen-title">INSTRUMENT STATUS / 仪器状态</div>
+            <div class="sim-status" id="sim-status">待机 · 设置参数后点击开始采集</div>
+            <div class="sim-progress-track"><div class="sim-progress-fill" id="sim-progress-bar"></div></div>
+            <div class="sim-progress-num" id="sim-progress">0%</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sim" id="sim-start-btn">开始采集并读入数据</button>
+          <p class="hint">采集完成后自动送入下方「信号输入」，再选模型 → 调参 → 执行去噪</p>
+        </div>
       </div>
     </section>
 
@@ -188,10 +247,64 @@
         </div>
       </article>
     </section>
+
+    <!-- ========== 扩展模块 05：AI 峰分析（B 峰检测 + A/C LLM 接口）========== -->
+    <section class="ai-panel" id="ai-panel" aria-label="AI 光谱峰分析">
+      <div class="panel-head">
+        <div>
+          <div class="panel-tag">05 / AI PEAK ANALYSIS · 智能峰分析</div>
+          <h2>光谱峰检测与大语言模型解读</h2>
+        </div>
+        <span class="panel-owner">B 峰检测算法 + A/C LLM 接口</span>
+      </div>
+      <div class="ai-body">
+        <div class="ai-col">
+          <div class="ai-subhead"><span>自动峰检测</span><span class="ai-count" id="ai-peak-count">0 个峰</span></div>
+          <div class="ai-table-wrap">
+            <table class="ai-table">
+              <thead><tr><th>峰位 cm⁻¹</th><th>强度</th><th>FWHM</th><th>特征归属</th></tr></thead>
+              <tbody id="ai-peak-table">
+                <tr><td colspan="4" class="ai-empty">请先执行去噪，系统将自动检测峰</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="hint">基线扣除 → 局部极大 → 抛物线插值 → 半高宽计算，基于去噪后光谱</p>
+        </div>
+        <div class="ai-col">
+          <div class="ai-subhead"><span>大语言模型分析</span><span class="hint">DeepSeek / OpenAI 兼容</span></div>
+          <div class="ai-config">
+            <label class="sim-field"><span>服务商</span>
+              <select id="ai-provider" class="select-ctrl">
+                <option value="deepseek" selected>DeepSeek</option>
+                <option value="openai">OpenAI (ChatGPT)</option>
+                <option value="custom">自定义兼容接口</option>
+              </select>
+            </label>
+            <label class="sim-field"><span>API Key（仅保存在本机浏览器）</span>
+              <input type="password" id="ai-api-key" class="select-ctrl ai-key-input" placeholder="sk-..." autocomplete="off" />
+            </label>
+            <label class="sim-field"><span>模型名称</span>
+              <input type="text" id="ai-model" class="select-ctrl" value="deepseek-chat" />
+            </label>
+            <label class="sim-field" id="ai-custom-row" style="display:none"><span>接口地址（chat/completions）</span>
+              <input type="text" id="ai-base-url" class="select-ctrl" placeholder="https://.../chat/completions" />
+            </label>
+          </div>
+          <div class="ai-actions">
+            <button type="button" class="btn btn-ghost" id="ai-local-btn">本地解读（免 Key）</button>
+            <button type="button" class="btn btn-primary" id="ai-analyze-btn">AI 深度分析</button>
+          </div>
+          <div class="ai-output" id="ai-output">
+            <span class="ai-placeholder">去噪完成后，点击「本地解读」或「AI 深度分析」生成峰归属报告</span>
+          </div>
+          <p class="hint">API Key 仅存于浏览器 localStorage；若公开部署给多人使用，建议通过后端代理转发以防密钥泄露。</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer data-page-node-id="hdrKHGfeLgSgkwd8hbxmZL" class="site-footer">
-    <span data-page-node-id="pEcnPPWdATd1qyCGbBIcZK">Raman Denoise Lab · 模块化骨架 v0.1</span>
+    <span data-page-node-id="pEcnPPWdATd1qyCGbBIcZK">Raman Denoise Lab · 仿真采集 + AI 峰分析 v0.2</span>
     
   </footer>
 
@@ -200,6 +313,8 @@
   <script data-page-node-id="R1MahmLs6G20cUnfOtjrtx" src="js/model-module.js"></script>
   <script data-page-node-id="qWsXsl83SUCiHhwql7LH37" src="js/param-module.js"></script>
   <script data-page-node-id="GDNcu79tTpSfQNIBH3kRYy" src="js/output-module.js"></script>
+  <script src="js/instrument-sim-module.js"></script>
+  <script src="js/ai-analysis-module.js"></script>
   <script data-page-node-id="W3V359sMbD0CTWDH8urlKK" src="js/main.js"></script>
 
 

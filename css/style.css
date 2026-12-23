@@ -284,9 +284,109 @@ input[type="range"]::-moz-range-thumb {
   .pipeline { grid-template-columns: repeat(2, 1fr); }
   .step-line { display: none; }
 }
+/* ============================================================
+   扩展模块：虚拟仪器仿真 + AI 峰分析
+   ============================================================ */
+.sim-panel, .ai-panel {
+  margin-top: 34px;
+  background: linear-gradient(180deg, var(--panel) 0%, var(--bg-soft) 100%);
+  border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; position: relative;
+}
+.sim-panel::before, .ai-panel::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--violet), var(--cyan), var(--violet));
+  opacity: 0.8;
+}
+.panel-head {
+  padding: 18px 22px; border-bottom: 1px solid var(--line-soft);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.panel-tag {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 1.6px;
+  color: var(--cyan); margin-bottom: 4px;
+}
+.panel-head h2 { font-size: 17px; margin: 0; font-weight: 600; }
+.panel-owner {
+  font-family: var(--mono); font-size: 10px; color: var(--text-mute);
+  border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px;
+}
+
+/* ---------- 虚拟仪器 ---------- */
+.sim-body { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; padding: 20px 22px 22px; }
+.sim-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.sim-field { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--text-dim); }
+.sim-field > span { display: flex; justify-content: space-between; }
+.sim-field output { font-family: var(--mono); color: var(--cyan); }
+.sim-toggles { display: flex; gap: 20px; margin-top: 14px; font-size: 11px; color: var(--text-dim); }
+.sim-toggles label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.sim-toggles input { accent-color: var(--cyan); }
+.sim-console { display: flex; flex-direction: column; gap: 12px; }
+.sim-screen {
+  background: #040c14; border: 1px solid var(--cyan-dim); border-radius: 8px;
+  padding: 14px 16px; font-family: var(--mono); min-height: 128px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  transition: box-shadow 0.25s;
+}
+.sim-screen.active { box-shadow: 0 0 22px rgba(34,211,238,0.22); }
+.sim-screen-title { font-size: 9px; letter-spacing: 1.5px; color: var(--cyan-dim); }
+.sim-status { font-size: 12px; color: var(--cyan); line-height: 1.5; margin: 10px 0; }
+.sim-progress-track { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.sim-progress-fill {
+  height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--ok));
+  transition: width 0.25s ease;
+}
+.sim-progress-num { font-size: 10px; color: var(--text-mute); text-align: right; margin-top: 5px; }
+.btn-sim { width: 100%; padding: 12px; font-size: 13px; }
+
+/* ---------- AI 峰分析 ---------- */
+.ai-body { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding: 20px 22px 22px; }
+.ai-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ai-subhead {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px; font-weight: 500; color: var(--text);
+  border-bottom: 1px solid var(--line-soft); padding-bottom: 8px;
+}
+.ai-count { font-family: var(--mono); font-size: 11px; color: var(--cyan); }
+.ai-table-wrap { max-height: 300px; overflow: auto; border: 1px solid var(--line-soft); border-radius: 6px; }
+.ai-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.ai-table th {
+  position: sticky; top: 0; background: var(--panel-2); color: var(--text-dim);
+  text-align: left; padding: 8px 9px; font-weight: 500; border-bottom: 1px solid var(--line);
+}
+.ai-table td { padding: 7px 9px; border-bottom: 1px solid var(--line-soft); color: var(--text-dim); }
+.ai-table td.mono { font-family: var(--mono); color: var(--text); }
+.ai-table tr:last-child td { border-bottom: none; }
+.ai-empty { text-align: center; color: var(--text-mute); padding: 26px 10px !important; }
+.ai-config { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ai-key-input, .ai-config input[type="text"] { width: 100%; }
+.ai-actions { display: flex; gap: 10px; }
+.ai-actions .btn { flex: 1; }
+.ai-output {
+  background: var(--bg); border: 1px solid var(--line-soft); border-radius: 6px;
+  padding: 14px 16px; min-height: 190px; max-height: 340px; overflow: auto;
+  font-size: 12px; color: var(--text-dim); line-height: 1.7;
+}
+.ai-placeholder { color: var(--text-mute); font-family: var(--mono); font-size: 11px; }
+.ai-error { color: #fbbf24; font-size: 12px; }
+.ai-output h4 {
+  margin: 12px 0 6px; font-size: 13px; color: var(--cyan); font-weight: 600;
+}
+.ai-output h4:first-child { margin-top: 0; }
+.ai-output p { margin: 6px 0; }
+.ai-output ul { margin: 6px 0; padding-left: 18px; }
+.ai-output li { margin: 4px 0; }
+.ai-output blockquote {
+  margin: 10px 0 0; padding: 8px 12px; border-left: 2px solid var(--cyan-dim);
+  background: rgba(34,211,238,0.05); color: var(--text-mute); font-size: 11px;
+}
+.ai-output strong { color: var(--text); }
+
+@media (max-width: 1100px) {
+  .sim-body, .ai-body { grid-template-columns: 1fr; }
+  .sim-grid { grid-template-columns: repeat(2, 1fr); }
+}
 @media (max-width: 680px) {
-  .pipeline { grid-template-columns: 1fr; }
-  .hero h1 { font-size: 28px; }
-  .header-inner { padding: 14px 18px; }
-  .page { padding: 0 18px 40px; }
+  .sim-grid, .ai-config { grid-template-columns: 1fr; }
+  .ai-actions { flex-direction: column; }
 }

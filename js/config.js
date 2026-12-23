@@ -45,7 +45,9 @@
     MODEL_CHANGED: 'model:changed',      // 用户切换模型
     PARAMS_CHANGED: 'params:changed',    // 参数被调整
     RUN_REQUEST: 'run:request',          // 点击"执行去噪"
-    RESULT_READY: 'result:ready'         // 算法产出去噪结果
+    RESULT_READY: 'result:ready',        // 算法产出去噪结果
+    SIM_ACQUIRED: 'sim:acquired',        // 虚拟仪器采集完成，产出模拟光谱
+    PEAKS_READY: 'peaks:ready'           // 峰检测完成，产出峰列表
   };
 
   /* ---------- 3. 共享状态 ---------- */
@@ -53,7 +55,9 @@
     raw: null,        // 原始光谱
     result: null,     // 去噪结果
     model: 'wavelet', // 当前模型
-    params: {}        // 当前参数
+    params: {},       // 当前参数
+    acquisition: null,// 虚拟仪器采集参数（供 AI 分析参考）
+    peaks: []         // 从去噪结果中检测到的峰列表
   };
 
   /* ---------- 4. 工具函数 ---------- */
@@ -87,7 +91,7 @@
 
   global.Raman = {
     makeSpectrum, Bus, EVENTS, State, Utils,
-    version: '0.1.0',
+    version: '0.2.0',
     register(name, module) { global.Raman[name] = module; }
   };
 })(window);

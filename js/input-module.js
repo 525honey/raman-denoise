@@ -18,6 +18,12 @@
       this.preview   = document.getElementById('input-preview');
       this.bindEvents();
       this.renderPreview(null);
+
+      // 虚拟仪器采集完成后，自动把读数载入输入端（模拟仪器 → 网站的数据流）
+      R.Bus.on(R.EVENTS.SIM_ACQUIRED, spec => {
+        this.rawInput.value = this.toText(spec);
+        this.emit(spec);
+      });
     },
 
     bindEvents() {
