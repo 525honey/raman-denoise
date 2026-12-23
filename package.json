@@ -1,0 +1,13 @@
+{
+  "name": "raman-denoise-lab",
+  "version": "0.3.0",
+  "private": true,
+  "description": "拉曼光谱去噪平台（静态前端 + LLM 后端代理）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}

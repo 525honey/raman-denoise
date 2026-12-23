@@ -16,6 +16,9 @@ Thumbs.db
 *.tmp
 *.bak
 
+# 服务端密钥配置（含加密后的 API Key，绝不入库）
+data/
+
 # 本地预览与发布标记（不入库）
 .wbapp_*.genie
 .workbuddy/

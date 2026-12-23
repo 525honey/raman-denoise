@@ -38,20 +38,32 @@
       this.peakCount = document.getElementById('ai-peak-count');
       this.output = document.getElementById('ai-output');
       this.provider = document.getElementById('ai-provider');
-      this.apiKey = document.getElementById('ai-api-key');
       this.model = document.getElementById('ai-model');
-      this.baseUrl = document.getElementById('ai-base-url');
       this.analyzeBtn = document.getElementById('ai-analyze-btn');
       this.localBtn = document.getElementById('ai-local-btn');
+      this.proxyStatus = document.getElementById('ai-proxy-status');
+      this.proxyStatusText = document.getElementById('ai-proxy-status-text');
+      this.adminBox = document.getElementById('ai-admin-box');
+      this.adminToken = document.getElementById('ai-admin-token');
+      this.adminKey = document.getElementById('ai-admin-key');
+      this.adminUrl = document.getElementById('ai-admin-url');
+      this.adminUrlRow = document.getElementById('ai-admin-url-row');
+      this.saveConfigBtn = document.getElementById('ai-save-config-btn');
       this.loadConfig();
 
-      this.provider.addEventListener('change', () => this.applyProvider());
+      this.provider.addEventListener('change', () => this.applyProvider(true));
       this.analyzeBtn.addEventListener('click', () => this.analyzeWithLLM());
       this.localBtn.addEventListener('click', () => this.showLocalReport());
-      ['ai-api-key', 'ai-model', 'ai-base-url'].forEach(id => {
-        document.getElementById(id).addEventListener('change', () => this.saveConfig());
+      this.model.addEventListener('change', () => this.saveConfig());
+      document.getElementById('ai-admin-entry').addEventListener('click', () => {
+        this.adminBox.style.display = this.adminBox.style.display === 'none' ? 'block' : 'none';
       });
+      document.getElementById('ai-admin-close').addEventListener('click', () => {
+        this.adminBox.style.display = 'none';
+      });
+      this.saveConfigBtn.addEventListener('click', () => this.saveServerConfig());
 
+      this.checkProxyStatus();
       R.Bus.on(R.EVENTS.RESULT_READY, payload => {
         const peaks = this.detectPeaks(payload.result);
         R.State.peaks = peaks;
@@ -170,39 +182,90 @@
       });
       const guess = Object.entries(materials).sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0] + '（' + e[1] + ' 个特征峰）');
       lines.push('', '**可能样品/组分**：' + (guess.length ? guess.join('、') : '暂无法判断'));
-      lines.push('', '> 这是基于内置特征峰表的本地规则判断。配置 DeepSeek 或 OpenAI API Key 后，可让大语言模型结合峰强比、峰宽与仪器条件做更深入的物相与结构解读。');
+      lines.push('', '> 这是基于内置特征峰表的本地规则判断。管理员在服务端配置 API Key 后，可让大语言模型结合峰强比、峰宽与仪器条件做更深入的物相与结构解读（密钥由后端代理保管，浏览器不接触）。');
       this.output.innerHTML = renderMarkdown(lines.join('\n'));
     },
 
-    /* ---------- A/C 负责：LLM 配置与调用 ---------- */
+    /* ---------- A/C 负责：后端代理配置与调用（浏览器不持有 Key） ---------- */
     loadConfig() {
+      // 本地只保存非敏感偏好（服务商、模型名），绝不保存 API Key
       try {
-        const cfg = JSON.parse(localStorage.getItem('raman_llm_config') || '{}');
+        const cfg = JSON.parse(localStorage.getItem('raman_ai_pref') || '{}');
         if (cfg.provider && PROVIDERS[cfg.provider]) this.provider.value = cfg.provider;
-        if (cfg.apiKey) this.apiKey.value = cfg.apiKey;
         if (cfg.model) this.model.value = cfg.model;
-        if (cfg.baseUrl) this.baseUrl.value = cfg.baseUrl;
       } catch (e) { /* 忽略损坏的本地配置 */ }
-      this.applyProvider();
+      this.applyProvider(false);
     },
 
     saveConfig() {
-      localStorage.setItem('raman_llm_config', JSON.stringify({
+      localStorage.setItem('raman_ai_pref', JSON.stringify({
         provider: this.provider.value,
-        apiKey: this.apiKey.value.trim(),
-        model: this.model.value.trim(),
-        baseUrl: this.baseUrl.value.trim()
+        model: this.model.value.trim()
       }));
     },
 
-    applyProvider() {
+    applyProvider(resetModel) {
       const p = PROVIDERS[this.provider.value];
       if (!p) return;
-      this.model.value = p.model;
-      this.baseUrl.value = p.url;
-      const customRow = document.getElementById('ai-custom-row');
-      if (customRow) customRow.style.display = this.provider.value === 'custom' ? 'block' : 'none';
+      if (resetModel) this.model.value = p.model;
+      if (this.adminUrlRow) this.adminUrlRow.style.display = this.provider.value === 'custom' ? 'block' : 'none';
       this.saveConfig();
+    },
+
+    setProxyStatus(state, text) {
+      this.proxyStatus.className = 'ai-proxy-status ' + state;
+      this.proxyStatusText.textContent = text;
+    },
+
+    async checkProxyStatus() {
+      try {
+        const resp = await fetch('/api/ai/status', { cache: 'no-store' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        if (!data.proxy) throw new Error('非代理模式');
+        if (data.unlocked.includes(this.provider.value)) {
+          this.setProxyStatus('ready', '后端代理已就绪 · ' + PROVIDERS[this.provider.value].name + ' 密钥由服务端保管');
+        } else if (data.hasStoredConfig) {
+          this.setProxyStatus('warn', '服务端已保存密钥但服务已重启，请管理员输入口令解锁');
+        } else {
+          this.setProxyStatus('warn', '服务端尚未配置密钥，请点「管理员配置」设置');
+        }
+      } catch (e) {
+        this.setProxyStatus('error', '未检测到后端代理：请通过 Node 服务（npm start）访问，纯静态打开无法使用 AI 深度分析');
+      }
+    },
+
+    async saveServerConfig() {
+      const adminToken = this.adminToken.value.trim();
+      const apiKey = this.adminKey.value.trim();
+      const body = {
+        adminToken,
+        provider: this.provider.value,
+        apiKey: apiKey || undefined,
+        model: this.model.value.trim()
+      };
+      if (this.provider.value === 'custom' && this.adminUrl.value.trim()) {
+        body.baseUrl = this.adminUrl.value.trim();
+      }
+      this.saveConfigBtn.disabled = true;
+      try {
+        const resp = await fetch('/api/ai/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || ('HTTP ' + resp.status));
+        // 立即清空输入框，避免 Key 残留在页面上
+        this.adminKey.value = '';
+        this.adminToken.value = '';
+        this.output.innerHTML = '<span class="ai-placeholder">' + escapeHtml(data.message || '服务端密钥配置成功') + '</span>';
+        await this.checkProxyStatus();
+      } catch (err) {
+        this.output.innerHTML = '<span class="ai-error">配置失败：' + escapeHtml(err.message) + '</span>';
+      } finally {
+        this.saveConfigBtn.disabled = false;
+      }
     },
 
     async analyzeWithLLM() {
@@ -211,15 +274,9 @@
         this.output.innerHTML = '<span class="ai-error">请先载入信号并执行去噪</span>';
         return;
       }
-      const key = this.apiKey.value.trim();
-      const url = this.baseUrl.value.trim();
       const model = this.model.value.trim();
-      if (!key) {
-        this.output.innerHTML = '<span class="ai-error">请先填写 API Key（仅保存在本机浏览器）；或点「本地解读」免 Key 体验</span>';
-        return;
-      }
-      if (!url || !model) {
-        this.output.innerHTML = '<span class="ai-error">请填写接口地址与模型名称</span>';
+      if (!model) {
+        this.output.innerHTML = '<span class="ai-error">请填写模型名称</span>';
         return;
       }
 
@@ -241,13 +298,15 @@
       ].join('\n');
 
       this.analyzeBtn.disabled = true;
-      this.output.innerHTML = '<span class="ai-placeholder">正在调用 ' + escapeHtml(this.provider.selectedOptions[0].textContent) + ' 分析，请稍候…</span>';
+      this.output.innerHTML = '<span class="ai-placeholder">正在通过后端代理调用 ' + escapeHtml(this.provider.selectedOptions[0].textContent) + ' 分析，请稍候…</span>';
 
       try {
-        const resp = await fetch(url, {
+        // 请求只含峰数据与偏好，不含任何密钥；由服务端附加 Authorization 转发
+        const resp = await fetch('/api/ai/analyze', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            provider: this.provider.value,
             model: model,
             messages: [
               { role: 'system', content: '你是严谨的拉曼光谱分析专家，使用中文回答，不作无依据的断言。' },
@@ -265,7 +324,7 @@
         this.output.innerHTML = renderMarkdown(text);
       } catch (err) {
         this.output.innerHTML = '<span class="ai-error">调用失败：' + escapeHtml(err.message) +
-          '<br>常见原因：API Key 无效、余额不足、或浏览器跨域限制。公开部署时建议走后端代理转发，避免暴露 Key。</span>';
+          '<br>请确认后端服务已启动且管理员已完成服务端密钥配置。</span>';
       } finally {
         this.analyzeBtn.disabled = false;
       }

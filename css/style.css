@@ -362,6 +362,28 @@ input[type="range"]::-moz-range-thumb {
 .ai-key-input, .ai-config input[type="text"] { width: 100%; }
 .ai-actions { display: flex; gap: 10px; }
 .ai-actions .btn { flex: 1; }
+.ai-actions .ai-admin-entry { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; font-size: 11px; }
+.ai-proxy-status {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 6px; font-size: 11px; font-family: var(--mono);
+  border: 1px solid var(--line-soft); background: var(--bg-soft); color: var(--text-dim);
+}
+.ai-proxy-status .ai-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--text-mute); }
+.ai-proxy-status.ready { border-color: rgba(52,211,153,0.35); color: var(--ok); }
+.ai-proxy-status.ready .ai-dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.ai-proxy-status.warn { border-color: rgba(34,211,238,0.3); color: var(--cyan); }
+.ai-proxy-status.warn .ai-dot { background: var(--cyan); }
+.ai-proxy-status.error { border-color: rgba(251,191,36,0.35); color: #fbbf24; }
+.ai-proxy-status.error .ai-dot { background: #fbbf24; }
+.ai-admin-box {
+  border: 1px solid var(--line); border-radius: 6px; padding: 12px;
+  background: var(--panel-2); display: flex; flex-direction: column; gap: 10px;
+}
+.ai-admin-toggle {
+  background: none; border: none; color: var(--cyan); cursor: pointer;
+  font-size: 11px; font-family: var(--mono); padding: 0;
+}
+.ai-admin-box .ai-config input[type="password"] { width: 100%; }
 .ai-output {
   background: var(--bg); border: 1px solid var(--line-soft); border-radius: 6px;
   padding: 14px 16px; min-height: 190px; max-height: 340px; overflow: auto;

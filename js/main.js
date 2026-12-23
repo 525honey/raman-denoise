@@ -10,6 +10,7 @@
 
   function setStatus(text, color) {
     const el = document.getElementById('system-status');
+    if (!el) return;
     el.textContent = text;
     el.style.color = color || '';
   }

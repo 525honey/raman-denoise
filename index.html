@@ -3,7 +3,7 @@
   <meta data-page-node-id="k4n4PlB4CjFFJKpzOe61rs" charset="UTF-8">
   <meta data-page-node-id="tCMZCkBAU10c1HWtjpB5BW" name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-page-node-id="FB1xcFlmmlahyhFqWxBUtq" data-pnid-children="YzME2kTEGDCMvNuIsdxVkj">Raman Denoise Lab · 拉曼光谱智能去噪平台</title>
-  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <script data-page-node-id="B2ZdPJAEx4Um8RQSOFDoaz" async="" src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
   <link data-page-node-id="H6rfMS9sN6RJYXlCEqTCot" rel="stylesheet" href="css/style.css">
 </head>
 <body data-page-node-id="WojVWFd5XdGFeHKZEdmQ37">
@@ -20,10 +20,7 @@
           <div data-page-node-id="RyM40HOImHiic0lJufWJ3g" class="brand-sub">拉曼光谱智能去噪平台</div>
         </div>
       </div>
-      <div data-page-node-id="nVIO0LDiB0M7rBJ0GUHWGx" class="header-status">
-        <span data-page-node-id="aosDiIHYq3Ucaa1bNfoxip" class="status-dot"></span>
-        <span data-page-node-id="hBZ1lcl0vCMRNEb8x2ZjKK" id="system-status">系统就绪</span>
-      </div>
+      <div class="header-status"><span class="status-dot"></span><span id="system-status">系统就绪</span></div>
     </div>
   </header>
 
@@ -40,60 +37,60 @@
     </section>
 
     <!-- ========== 扩展模块 00：虚拟仪器仿真采集（负责人 C）========== -->
-    <section class="sim-panel" id="sim-panel" aria-label="虚拟光谱仪仿真采集">
-      <div class="panel-head">
-        <div>
-          <div class="panel-tag">00 / VIRTUAL INSTRUMENT · 仿真采集</div>
-          <h2>虚拟拉曼光谱仪</h2>
+    <section data-page-node-id="P98VaMAPQ2pzbRbwrudHsa" class="sim-panel" id="sim-panel" aria-label="虚拟光谱仪仿真采集">
+      <div data-page-node-id="TkV7NJYSTOIl9bFLopgN7w" class="panel-head">
+        <div data-page-node-id="WmVipLixsx5nJgPkFy7icj">
+          <div data-page-node-id="BI9mXLTmRYXMLUYYkdqljn" class="panel-tag">00 / VIRTUAL INSTRUMENT · 仿真采集</div>
+          <h2 data-page-node-id="glvDLRxO8YwDtuz4XeZDzv">虚拟拉曼光谱仪</h2>
         </div>
-        <span class="panel-owner">负责人 C · 扩展模块</span>
+        
       </div>
-      <div class="sim-body">
-        <div class="sim-controls">
-          <div class="sim-grid">
-            <label class="sim-field"><span>样品类型</span>
-              <select id="sim-sample" class="select-ctrl">
-                <option value="silicon">单晶硅片</option>
-                <option value="graphene">石墨烯薄膜</option>
-                <option value="benzene">苯液体</option>
-                <option value="mix" selected>复合样品</option>
+      <div data-page-node-id="jA6TGYg1hZTnWM8l5EyH9q" class="sim-body">
+        <div data-page-node-id="pH1o94QFMdFlup3eSoPFT9" class="sim-controls">
+          <div data-page-node-id="8IPu152FQxXBW2ZFrY5dtR" class="sim-grid">
+            <label data-page-node-id="WXzvZPBdZ0yGQSMctNCcCr" class="sim-field"><span data-page-node-id="nEtpGJhe7v9Yl6QN86sd0U">样品类型</span>
+              <select data-page-node-id="RVgY5CIGloZ6cQwP512U3W" id="sim-sample" class="select-ctrl">
+                <option data-page-node-id="om2TNynuH3fsDVJlIuvpOi" value="silicon">单晶硅片</option>
+                <option data-page-node-id="yCGrm6UJqVqFMICQoZNBSb" value="graphene">石墨烯薄膜</option>
+                <option data-page-node-id="KHI07c2BehViK44Dwaj8H0" value="benzene">苯液体</option>
+                <option data-page-node-id="iYfuX16FIsBWMnjxVBRUWe" value="mix" selected="">复合样品</option>
               </select>
             </label>
-            <label class="sim-field"><span>激发波长</span>
-              <select id="sim-laser" class="select-ctrl">
-                <option value="532" selected>532 nm</option>
-                <option value="633">633 nm</option>
-                <option value="785">785 nm</option>
+            <label data-page-node-id="gZkmFFtRXSO9wOvC4rle4r" class="sim-field"><span data-page-node-id="Djh8wIn1wBSs51hO1vtd6t">激发波长</span>
+              <select data-page-node-id="09miF6Jwb8p9mgQYz6ZVQY" id="sim-laser" class="select-ctrl">
+                <option data-page-node-id="H2Ym0EwxO3TE9VXwaSFHzb" value="532" selected="">532 nm</option>
+                <option data-page-node-id="8U1a4jzZl1r2BgwghxGEyy" value="633">633 nm</option>
+                <option data-page-node-id="flQltSA5edp7UbmqesPEcg" value="785">785 nm</option>
               </select>
             </label>
-            <label class="sim-field"><span>激光功率 <output id="out-sim-power">60%</output></span>
-              <input type="range" id="sim-power" min="1" max="100" value="60" />
+            <label data-page-node-id="pQe3e079gyRUleZGG3GFud" class="sim-field"><span data-page-node-id="g8xYeTKYPlHlPXXrVw8i0S">激光功率 <output data-page-node-id="ZoF5gqMmZtTm5xbDh32y39" id="out-sim-power">60%</output></span>
+              <input data-page-node-id="VkgTKiAIiiafucsjXtY4EI" type="range" id="sim-power" min="1" max="100" value="60">
             </label>
-            <label class="sim-field"><span>积分时间 <output id="out-sim-integration">1.0 s</output></span>
-              <input type="range" id="sim-integration" min="1" max="100" value="20" />
+            <label data-page-node-id="lbFjpi6VkecDwD82enavBH" class="sim-field"><span data-page-node-id="IlXJUSe2PVDvl9Si6EGOaP">积分时间 <output data-page-node-id="1bPq0oywf3bnFgcLj35rOU" id="out-sim-integration">1.0 s</output></span>
+              <input data-page-node-id="Au1ACxmweLNLldwVdZbvJP" type="range" id="sim-integration" min="1" max="100" value="20">
             </label>
-            <label class="sim-field"><span>累加次数 <output id="out-sim-acc">8 次</output></span>
-              <input type="range" id="sim-accumulations" min="1" max="32" value="8" />
+            <label data-page-node-id="icMgeobjDmWlEeQyoHcKLd" class="sim-field"><span data-page-node-id="7vpWRQClyFRaEedpMrwvJ7">累加次数 <output data-page-node-id="TdnbElMyALMpTqAAGH05go" id="out-sim-acc">8 次</output></span>
+              <input data-page-node-id="yBuRG1xzMl6pONCeeF7pY6" type="range" id="sim-accumulations" min="1" max="32" value="8">
             </label>
-            <label class="sim-field"><span>噪声强度 <output id="out-sim-noise">55%</output></span>
-              <input type="range" id="sim-noise" min="0" max="100" value="55" />
+            <label data-page-node-id="6uw84WAGg5KkAAoPprcIs5" class="sim-field"><span data-page-node-id="Msex3xZkqCuWalKMeEfAGh">噪声强度 <output data-page-node-id="M6fLagw0G02HBRhDIYhssR" id="out-sim-noise">55%</output></span>
+              <input data-page-node-id="gP70sS8XrFkfY4HZjEHCmN" type="range" id="sim-noise" min="0" max="100" value="55">
             </label>
           </div>
-          <p class="hint" id="sim-laser-hint">短波长激发强，荧光背景明显 · 样品：复合样品</p>
-          <div class="sim-toggles">
-            <label><input type="checkbox" id="sim-fluorescence" checked /> 荧光背景</label>
-            <label><input type="checkbox" id="sim-cosmic" checked /> 宇宙尖峰</label>
+          <p data-page-node-id="wTdEHsWOmY7CjSlY7IEiMs" class="hint" id="sim-laser-hint">短波长激发强，荧光背景明显 · 样品：复合样品</p>
+          <div data-page-node-id="EmESjI1VLzS4TGbPmIPo8e" class="sim-toggles">
+            <label data-page-node-id="GEiEpzFiZXSJssegSkEYL9"><input data-page-node-id="hlJ1FK6eoXgYAiFzCxQlYm" type="checkbox" id="sim-fluorescence" checked=""> 荧光背景</label>
+            <label data-page-node-id="UwnBi0MwEHSyUvuaPWBqKB"><input data-page-node-id="bcahkI852Un9NbYCaPm81U" type="checkbox" id="sim-cosmic" checked=""> 宇宙尖峰</label>
           </div>
         </div>
-        <div class="sim-console">
-          <div class="sim-screen" id="sim-screen">
-            <div class="sim-screen-title">INSTRUMENT STATUS / 仪器状态</div>
-            <div class="sim-status" id="sim-status">待机 · 设置参数后点击开始采集</div>
-            <div class="sim-progress-track"><div class="sim-progress-fill" id="sim-progress-bar"></div></div>
-            <div class="sim-progress-num" id="sim-progress">0%</div>
+        <div data-page-node-id="oUx6RCGAn2zNlXwhfG0RDW" class="sim-console">
+          <div data-page-node-id="h5wHQ2qWyVHAqua1bnGkOc" class="sim-screen" id="sim-screen">
+            <div data-page-node-id="EoXRDFjWA1pHiXDA83XKIg" class="sim-screen-title">INSTRUMENT STATUS / 仪器状态</div>
+            <div data-page-node-id="v8ciVbaBiwJI3FBLbDWWcu" class="sim-status" id="sim-status">待机 · 设置参数后点击开始采集</div>
+            <div data-page-node-id="FAVX5NkfHfDNa5LrYdTFcx" class="sim-progress-track"><div data-page-node-id="CXxUZSBSu0Swh8laF4p1xO" class="sim-progress-fill" id="sim-progress-bar"></div></div>
+            <div data-page-node-id="gzR7Fo0qYI7AFV60TVZDpB" class="sim-progress-num" id="sim-progress">0%</div>
           </div>
-          <button type="button" class="btn btn-primary btn-sim" id="sim-start-btn">开始采集并读入数据</button>
-          <p class="hint">采集完成后自动送入下方「信号输入」，再选模型 → 调参 → 执行去噪</p>
+          <button data-page-node-id="mzZpQ75z6M8mCk7PXUOoqL" type="button" class="btn btn-primary btn-sim" id="sim-start-btn">开始采集并读入数据</button>
+          
         </div>
       </div>
     </section>
@@ -178,7 +175,7 @@
               <span data-page-node-id="fzTKas7yttKf8Bs0z9IOFx" class="radio-mark"></span>
             </label>
           </div>
-          <p data-page-node-id="Oi2OFiVOmiFcGsmNy2gTVi" class="hint model-hint">所选模型将决定下一步可调参数。</p>
+          
         </div>
       </article>
 
@@ -249,62 +246,76 @@
     </section>
 
     <!-- ========== 扩展模块 05：AI 峰分析（B 峰检测 + A/C LLM 接口）========== -->
-    <section class="ai-panel" id="ai-panel" aria-label="AI 光谱峰分析">
-      <div class="panel-head">
-        <div>
-          <div class="panel-tag">05 / AI PEAK ANALYSIS · 智能峰分析</div>
-          <h2>光谱峰检测与大语言模型解读</h2>
+    <section data-page-node-id="m2ioYDysHBsLmoHNkeLtR4" class="ai-panel" id="ai-panel" aria-label="AI 光谱峰分析">
+      <div data-page-node-id="weksbWHhkMTvLFLgRATszU" class="panel-head">
+        <div data-page-node-id="WiMnkF0mWbFJzSDE5K6dUS">
+          <div data-page-node-id="domnTGUHhVTROBVhfgD0Ay" class="panel-tag">05 / AI PEAK ANALYSIS · 智能峰分析</div>
+          <h2 data-page-node-id="Vu33lyckDjvCtFJxWnuNBT">光谱峰检测与大语言模型解读</h2>
         </div>
-        <span class="panel-owner">B 峰检测算法 + A/C LLM 接口</span>
+        
       </div>
-      <div class="ai-body">
-        <div class="ai-col">
-          <div class="ai-subhead"><span>自动峰检测</span><span class="ai-count" id="ai-peak-count">0 个峰</span></div>
-          <div class="ai-table-wrap">
-            <table class="ai-table">
-              <thead><tr><th>峰位 cm⁻¹</th><th>强度</th><th>FWHM</th><th>特征归属</th></tr></thead>
-              <tbody id="ai-peak-table">
-                <tr><td colspan="4" class="ai-empty">请先执行去噪，系统将自动检测峰</td></tr>
+      <div data-page-node-id="zoWLW6Dkr5JZNfCHdtZzka" class="ai-body">
+        <div data-page-node-id="aOzryOSwBSDNoEONJgPbri" class="ai-col">
+          <div data-page-node-id="angvd55zen453zPEkItV9E" class="ai-subhead"><span data-page-node-id="vwdwfXBJjB2Q8OJGQGcBL9">自动峰检测</span><span data-page-node-id="hmZs8VoHD1whVEHJMHqu78" class="ai-count" id="ai-peak-count">0 个峰</span></div>
+          <div data-page-node-id="OvALIyGOUONwcqF4YoiCQh" class="ai-table-wrap">
+            <table data-page-node-id="W2nlw7yC4zdUPKHuF7BvYW" class="ai-table">
+              <thead data-page-node-id="1SAF7tkFI2YXREdAje7ZWz"><tr data-page-node-id="XU78ZIrpCFdIz081Es9jLm"><th data-page-node-id="OBtoCQubMvANtFWWNhMsRU">峰位 cm⁻¹</th><th data-page-node-id="qLPKsDqIlNRKRDY1k66nv8">强度</th><th data-page-node-id="JGcTJCIwCBDQayf8Q2LYCI">FWHM</th><th data-page-node-id="kTZiH3DvoHFrDEtrJOMuvP">特征归属</th></tr></thead>
+              <tbody data-page-node-id="ZhMoYbEvAJLW3By21KPBJx" id="ai-peak-table">
+                <tr data-page-node-id="FMXpi8sUd3EjMaX3bBmNfp"><td data-page-node-id="VOoCzBedN9REA5VNfoBpXX" colspan="4" class="ai-empty">请先执行去噪，系统将自动检测峰</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="hint">基线扣除 → 局部极大 → 抛物线插值 → 半高宽计算，基于去噪后光谱</p>
+          
         </div>
-        <div class="ai-col">
-          <div class="ai-subhead"><span>大语言模型分析</span><span class="hint">DeepSeek / OpenAI 兼容</span></div>
-          <div class="ai-config">
-            <label class="sim-field"><span>服务商</span>
-              <select id="ai-provider" class="select-ctrl">
-                <option value="deepseek" selected>DeepSeek</option>
-                <option value="openai">OpenAI (ChatGPT)</option>
-                <option value="custom">自定义兼容接口</option>
+        <div data-page-node-id="VCLAy0TQ3pTc44X8G4P8VW" class="ai-col">
+          <div data-page-node-id="ZDPi28QV4Iu3nOj3Tclywv" class="ai-subhead"><span data-page-node-id="BI0cwihHBDtLndFNRB5KPB">大语言模型分析</span><span data-page-node-id="Oh0XO65lqpDbBRz9d8dA15" class="hint">后端代理 · 密钥不经过浏览器</span></div>
+          <div data-page-node-id="FMVbIY3f8LcywneWKLAXVQ" class="ai-config">
+            <label data-page-node-id="6pXyn76SSzYaf0ijtXWi2g" class="sim-field"><span data-page-node-id="hPDuAE2pKauBceuphbe0Zu">服务商</span>
+              <select data-page-node-id="LfCttJGGFaP9yXxxqCZ6do" id="ai-provider" class="select-ctrl">
+                <option data-page-node-id="aUR9utbHAtCnW6sZepxfls" value="deepseek" selected="">DeepSeek</option>
+                <option data-page-node-id="npPIvK0yX68sm4M1Ybjqnk" value="openai">OpenAI (ChatGPT)</option>
+                <option data-page-node-id="jcANkiOg2jec4ibmo9nNBs" value="custom">自定义兼容接口</option>
               </select>
             </label>
-            <label class="sim-field"><span>API Key（仅保存在本机浏览器）</span>
-              <input type="password" id="ai-api-key" class="select-ctrl ai-key-input" placeholder="sk-..." autocomplete="off" />
-            </label>
-            <label class="sim-field"><span>模型名称</span>
-              <input type="text" id="ai-model" class="select-ctrl" value="deepseek-chat" />
-            </label>
-            <label class="sim-field" id="ai-custom-row" style="display:none"><span>接口地址（chat/completions）</span>
-              <input type="text" id="ai-base-url" class="select-ctrl" placeholder="https://.../chat/completions" />
+            <label data-page-node-id="ZC8pbOD31vmF8HVwpcJ1gC" class="sim-field"><span data-page-node-id="FJb6AGugmZXK9lT67wM8B6">模型名称</span>
+              <input data-page-node-id="MgeCezBBax6sEME2LCrFIr" type="text" id="ai-model" class="select-ctrl" value="deepseek-chat">
             </label>
           </div>
-          <div class="ai-actions">
-            <button type="button" class="btn btn-ghost" id="ai-local-btn">本地解读（免 Key）</button>
-            <button type="button" class="btn btn-primary" id="ai-analyze-btn">AI 深度分析</button>
+          <div class="ai-proxy-status" id="ai-proxy-status"><span class="ai-dot"></span><span id="ai-proxy-status-text">正在检测后端代理…</span></div>
+          <div class="ai-admin-box" id="ai-admin-box" style="display:none">
+            <div class="ai-subhead"><span>服务端密钥配置（仅管理员）</span><button type="button" class="ai-admin-toggle" id="ai-admin-close">收起</button></div>
+            <div class="ai-config">
+              <label class="sim-field"><span>管理员口令（首次设置即生效）</span>
+                <input type="password" id="ai-admin-token" class="select-ctrl" placeholder="至少 6 位" autocomplete="new-password">
+              </label>
+              <label class="sim-field"><span>API Key（留空则仅解锁已保存配置）</span>
+                <input type="password" id="ai-admin-key" class="select-ctrl" placeholder="sk-..." autocomplete="off">
+              </label>
+              <label class="sim-field" id="ai-admin-url-row" style="display:none"><span>自定义接口地址（chat/completions）</span>
+                <input type="text" id="ai-admin-url" class="select-ctrl" placeholder="https://.../chat/completions">
+              </label>
+            </div>
+            <div class="ai-actions">
+              <button type="button" class="btn btn-primary" id="ai-save-config-btn">保存服务端密钥</button>
+            </div>
+            <p class="hint">密钥用管理员口令加密后保存在服务端，不进 Git、不下发浏览器；普通用户只需点「AI 深度分析」。</p>
           </div>
-          <div class="ai-output" id="ai-output">
-            <span class="ai-placeholder">去噪完成后，点击「本地解读」或「AI 深度分析」生成峰归属报告</span>
+          <div data-page-node-id="zfLKGc7eEHIDvHQil8FI0E" class="ai-actions">
+            <button data-page-node-id="iNCrL0JpjbW1PETemwEww8" type="button" class="btn btn-ghost" id="ai-local-btn">本地解读（免 Key）</button>
+            <button data-page-node-id="g9wsUCwZUV8wbvnamKtLXh" type="button" class="btn btn-primary" id="ai-analyze-btn">AI 深度分析</button>
+            <button type="button" class="btn btn-ghost ai-admin-entry" id="ai-admin-entry">管理员配置</button>
           </div>
-          <p class="hint">API Key 仅存于浏览器 localStorage；若公开部署给多人使用，建议通过后端代理转发以防密钥泄露。</p>
+          <div data-page-node-id="Ne2CFQ32F1KCZHDX7FOSKS" class="ai-output" id="ai-output">
+            <span data-page-node-id="agghfxLxtEc2iOPBfPCutY" class="ai-placeholder">去噪完成后，点击「本地解读」或「AI 深度分析」生成峰归属报告</span>
+          </div>
+          <p data-page-node-id="DC30cB7UDYvDgQpGIdPy9J" class="hint">分析请求由后端代理转发，API Key 只在服务端加密保存，浏览器全程不接触密钥。</p>
         </div>
       </div>
     </section>
   </main>
 
   <footer data-page-node-id="hdrKHGfeLgSgkwd8hbxmZL" class="site-footer">
-    <span data-page-node-id="pEcnPPWdATd1qyCGbBIcZK">Raman Denoise Lab · 仿真采集 + AI 峰分析 v0.2</span>
+    <span data-page-node-id="pEcnPPWdATd1qyCGbBIcZK">Raman Denoise Lab · v0.2</span>
     
   </footer>
 
@@ -313,8 +324,8 @@
   <script data-page-node-id="R1MahmLs6G20cUnfOtjrtx" src="js/model-module.js"></script>
   <script data-page-node-id="qWsXsl83SUCiHhwql7LH37" src="js/param-module.js"></script>
   <script data-page-node-id="GDNcu79tTpSfQNIBH3kRYy" src="js/output-module.js"></script>
-  <script src="js/instrument-sim-module.js"></script>
-  <script src="js/ai-analysis-module.js"></script>
+  <script data-page-node-id="WgSgPqOnWnDhAeqoFNOsPn" src="js/instrument-sim-module.js"></script>
+  <script data-page-node-id="cWcYHNe2RlesEJXMgJ2NoZ" src="js/ai-analysis-module.js"></script>
   <script data-page-node-id="W3V359sMbD0CTWDH8urlKK" src="js/main.js"></script>
 
 

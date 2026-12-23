@@ -1,6 +1,6 @@
 # Raman Denoise Lab · 协作与拼装说明
 
-一个拉曼光谱去噪网页的**模块化骨架**（v0.2：新增虚拟仪器仿真采集 + AI 峰分析）。三个人各负责一块，最后合并成完整应用。
+一个拉曼光谱去噪网页的**模块化应用**（v0.3：虚拟仪器仿真采集 + AI 峰分析 + 后端代理保管密钥）。三个人各负责一块，最后合并成完整应用。
 
 ---
 
@@ -11,8 +11,10 @@
 ```
 raman-denoise/
 ├── index.html              # 页面骨架（A）
+├── server.js               # 静态服务 + LLM 后端代理（A，v0.3 新增）
+├── package.json            # npm start 启动脚本（A，v0.3 新增）
 ├── README.md               # 本协作说明（A）
-├── .gitignore              # 忽略 node_modules、编辑器临时文件（A）
+├── .gitignore              # 忽略 node_modules、data/ 密钥配置等（A）
 ├── css/
 │   └── style.css           # 科技感样式（A）
 └── js/
@@ -23,8 +25,10 @@ raman-denoise/
     ├── input-module.js     # 输入解析（C）
     ├── output-module.js    # 结果输出与下载（C）
     ├── instrument-sim-module.js  # 虚拟仪器仿真采集（C 扩展）
-    └── ai-analysis-module.js     # 峰检测 + LLM 分析（B 峰检测 / A·C 接口）
+    └── ai-analysis-module.js     # 峰检测 + 代理调用（B 峰检测 / A·C 接口）
 ```
+
+`data/server-config.json`（管理员配置密钥时自动生成）已被 `.gitignore` 忽略，**绝不入库**。
 
 **分支架构**（只需 3 条）：
 - `main` —— 存放骨架与最终成品，A 管理，其他人只读
@@ -39,7 +43,7 @@ raman-denoise/
 
 | 成员       | 负责模块           | 对应文件                                                     | 核心职责                                    |
 | -------- | -------------- | -------------------------------------------------------- | --------------------------------------- |
-| **A（你）** | 整体结构 / 接口 / 集成 | `index.html`、`css/style.css`、`js/config.js`、`js/main.js` | 页面骨架、科技感样式、模块间数据格式与事件约定、主流程编排、LLM 接口配置、最终拼装 |
+| **A（你）** | 整体结构 / 接口 / 集成 | `index.html`、`css/style.css`、`js/config.js`、`js/main.js`、`server.js`、`package.json` | 页面骨架、科技感样式、模块间数据格式与事件约定、主流程编排、LLM 后端代理与密钥管理、最终拼装 |
 | **B**    | 算法模型           | `js/model-module.js`、`js/param-module.js`、`js/ai-analysis-module.js`（峰检测部分） | 实现真实去噪模型（小波/SG/中值/深度学习）、不同模型对应参数、峰检测算法（基线/局部极大/FWHM） |
 | **C**    | 数据 I/O         | `js/input-module.js`、`js/output-module.js`、`js/instrument-sim-module.js` | 文件上传/粘贴解析、示例数据、信号预览、结果曲线、指标计算、文件下载、虚拟仪器仿真采集 |
 
@@ -175,44 +179,66 @@ git merge main
 2. 点「开始采集并读入数据」→ 模拟仪器预热/扫描/累加/读数的过程 → 生成含噪光谱，自动送入「01 信号输入」；
 3. 选模型、调参数、点「执行去噪」→ 得到干净光谱；
 4. 「05 AI 峰分析」自动检测峰位、强度、半高宽（FWHM）并匹配常见拉曼特征峰；
-5. 点「本地解读」免 Key 查看规则库报告；或填 DeepSeek / OpenAI API Key 点「AI 深度分析」获取大模型解读。
-
-**LLM 接入说明**：
-- 支持 DeepSeek（`deepseek-chat`）、OpenAI（`gpt-4o-mini`）及任意 OpenAI 兼容 `/chat/completions` 接口；
-- API Key 保存在浏览器 `localStorage`，只在本机使用，不写入仓库；
-- **安全提醒**：前端直连会把 Key 暴露在浏览器请求中，适合本地演示或课程作业；若公开部署给多人使用，应由后端代理转发请求并保管 Key。
+5. 点「本地解读」免 Key 查看规则库报告；或由管理员配置服务端密钥后，点「AI 深度分析」获取大模型解读。
 
 **B 的后续优化点**：`ai-analysis-module.js` 的 `detectPeaks()` 目前是分箱低分位数基线 + 局部极大 + 抛物线插值 + 半高宽，可继续改进为小波基线、洛伦兹/高斯峰拟合等。
 
 ---
 
+## 四·六、v0.3 后端代理与密钥安全（重要）
+
+**为什么需要代理**：v0.2 是浏览器直连大模型，API Key 会出现在浏览器请求里，公开分享链接时任何人都能通过开发者工具拿到 Key。v0.3 改为同源后端代理，浏览器**全程不接触密钥**。
+
+**请求链路**：
+```
+浏览器（只发送峰数据 + 服务商/模型偏好）
+   ↓ POST /api/ai/analyze
+server.js（从内存读取已解密的 API Key，附加 Authorization）
+   ↓ HTTPS 转发
+DeepSeek / OpenAI / 自定义兼容接口
+   ↓ 原样返回分析结果
+浏览器渲染报告
+```
+
+**管理员配置步骤**：
+1. 启动服务后打开页面，在「05 AI 峰分析」点「管理员配置」；
+2. 设置**管理员口令**（至少 6 位，只存 SHA-256 哈希，不存明文）+ 对应服务商的 **API Key**，保存；
+3. 服务端用管理员口令经 scrypt 派生 AES-256-GCM 密钥加密 Key，写入 `data/server-config.json`（已加入 `.gitignore`，不会进 Git）；
+4. 普通用户无需任何 Key，直接点「AI 深度分析」即可。
+
+**安全设计要点**：
+- 页面与网络请求中不含任何 Key，`/api/ai/status` 只返回"是否已配置 / 已解锁"，不回显密钥；
+- 目标接口地址由服务端固定（DeepSeek / OpenAI）或管理员配置（custom），普通用户不能自定义 URL，避免 SSRF；
+- 服务重启后内存密钥清空，管理员只需输入原口令点「保存服务端密钥」（Key 留空）即可解密恢复，无需重新输入 Key；
+- 也支持通过环境变量 `LLM_API_KEY` / `OPENAI_API_KEY` / `AI_ADMIN_TOKEN` 预置密钥（适合正式部署平台注入）。
+
+---
+
 ## 五、本地预览
 
-当前骨架**开箱即用**，可直接双击 `index.html`，或：
+现在项目是「静态前端 + Node 后端代理」的单端口应用，**请用 Node 启动**（零第三方依赖，无需 npm install）：
 
 ```bash
-# 在 raman-denoise 目录下
-python -m http.server 8000
-# 浏览器打开 http://localhost:8000
+cd raman-denoise
+npm start          # 等价于 node server.js，默认监听 3000，支持 PORT 环境变量
+# 浏览器打开 http://localhost:3000
 ```
+
+> 直接双击 `index.html`（file://）仍可体验输入、仿真、去噪、峰检测与本地解读，但无法使用需要后端代理的「AI 深度分析」。
 
 点击「载入示例光谱」→ 选模型 → 调参数 → 执行去噪 → 下载结果，可跑通完整流程（当前算法为占位实现，逐步替换即可）。
 
 ## 六、让所有人都能打开这个网页（发布上线）
 
-这是纯静态网页（只有 HTML/CSS/JS），发布很简单，两条路任选：
+因为 v0.3 包含 Node 后端代理，需要支持 HTTP 服务的部署方式：
 
-### 方式 A：GitHub Pages（免费，和 Git 仓库一体）
-1. 代码合并到 `main` 后，进入 GitHub 仓库页面 → **Settings** → 左侧 **Pages**。
-2. **Build and deployment** → Source 选 **Deploy from a branch**。
-3. Branch 选 `main`、目录选 `/ (root)` → **Save**。
-4. 等 1–2 分钟，页面会给出链接：`https://你的用户名.github.io/raman-denoise/`，把这个链接发给任何人都能打开。
-> 注意：`index.html` 必须在仓库根目录（当前结构就是这样）。若用了子目录，链接末尾要加目录名。
+### 方式 A：WorkBuddy 发布（推荐，自动识别为 Node 服务）
+在 WorkBuddy 里说"把这个网页发布上线"，选 `raman-denoise` 目录，会自动运行 `npm start` 并生成在线链接，密钥通过页面「管理员配置」保存到服务端，不进代码仓库。
 
-### 方式 B：WorkBuddy 发布（更省事，国内访问快）
-在 WorkBuddy 里说"把这个网页发布上线"，选 `raman-denoise` 目录，会自动生成一个在线链接。适合不想配置 GitHub Pages、或需要国内快速访问的情况。
+### 方式 B：自己的服务器 / 云主机
+把仓库代码放上服务器，执行 `npm start`（建议用 systemd / pm2 守护，并配置 HTTPS 反向代理），并可通过环境变量 `AI_ADMIN_TOKEN`、`LLM_API_KEY` 注入密钥。
 
-> 提醒：如果后续要接后端模型（方式三），GitHub Pages 只能托管纯静态页面，那时需改用带后端的部署方式（如云服务器），WorkBuddy 发布也支持 Node/Python 服务。
+> 提醒：GitHub Pages 只能托管纯静态页面，**无法运行 server.js 代理**。若坚持用 GitHub Pages，只能退回 v0.2 的前端直连方式（不推荐公开分享）。
 
 ---
 
