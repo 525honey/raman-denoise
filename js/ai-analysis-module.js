@@ -26,6 +26,20 @@
     { center: 3400, tol: 150, label: 'O–H 伸缩（宽峰）', material: '水 / 醇 / 羟基化合物' }
   ];
 
+  /* 峰归属置信度：基于 峰位偏差 / 容差、峰宽合理性 与 峰显著度 综合打分（0-100） */
+  function confidenceOf(center, fwhm, height, maxHeight) {
+    let best = null, bestD = Infinity;
+    PEAK_LIBRARY.forEach(item => {
+      const d = Math.abs(center - item.center);
+      if (d <= item.tol && d < bestD) { best = item; bestD = d; }
+    });
+    if (!best) return 28; // 未匹配任何已知特征峰 → 低置信度
+    let conf = 100 * Math.exp(-Math.pow(bestD / (best.tol * 0.6), 2)); // 峰位越准越高
+    if (fwhm > 120) conf *= 0.7;                                      // 过宽 → 可能受基线/噪声影响
+    if (maxHeight > 0 && height < maxHeight * 0.12) conf *= 0.75;     // 弱峰降权
+    return Math.round(R.Utils.clamp(conf, 30, 99));
+  }
+
   const PROVIDERS = {
     deepseek: { name: 'DeepSeek', url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat' },
     openai:   { name: 'OpenAI',   url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
@@ -68,9 +82,46 @@
         const peaks = this.detectPeaks(payload.result);
         R.State.peaks = peaks;
         this.renderPeaks(peaks);
+        // 峰标注同步到输出图表
+        const outChart = R.Output && R.Output.chart;
+        if (outChart) outChart.setPeaks(peaks);
         this.output.innerHTML = '<span class="ai-placeholder">去噪完成后，点击「本地解读」或「AI 深度分析」生成峰归属报告</span>';
         R.Bus.emit(R.EVENTS.PEAKS_READY, peaks);
       });
+
+      // 峰表行 → 图上高亮；表/图双向联动
+      this.peakTable.addEventListener('mouseover', e => {
+        const tr = e.target.closest('tr[data-peak-x]');
+        if (tr) R.Bus.emit('peaks:focus', Number(tr.dataset.peakX));
+      });
+      this.peakTable.addEventListener('mouseleave', () => R.Bus.emit('peaks:blur'));
+      this.peakTable.addEventListener('click', e => {
+        const tr = e.target.closest('tr[data-peak-x]');
+        if (!tr) return;
+        this.output.innerHTML = renderMarkdown(this.buildPeakDetail(Number(tr.dataset.peakX)));
+      });
+      R.Bus.on('peaks:focus', x => {
+        if (!this.peakTable) return;
+        this.peakTable.querySelectorAll('tr').forEach(tr => tr.classList.toggle('is-focus', tr.dataset.peakX === String(x)));
+      });
+    },
+
+    /* 单个峰的详细信息（含候选归属与证据说明） */
+    buildPeakDetail(pos) {
+      const peaks = R.State.peaks || [];
+      const p = peaks.find(pk => pk.x === pos);
+      if (!p) return '';
+      const cands = R.Library ? R.Library.assignPeak(p) : [];
+      const L = ['### 峰位 ' + p.x + ' cm⁻¹ 详情', '',
+        '- 强度：' + p.y + '（去基线后峰高 ' + p.height + '）',
+        '- 半高宽 FWHM：' + p.fwhm + ' cm⁻¹',
+        '- 归属置信度：**' + p.confidence + '%**（' + (p.confidence >= 75 ? '高' : p.confidence >= 50 ? '中' : '低') + '）', '',
+        '**候选归属（谱库匹配）**：'];
+      if (cands.length) {
+        cands.forEach(c => L.push('- ' + c.lib + ' @ ' + c.center + ' cm⁻¹（匹配分 ' + Math.round(c.score * 100) + '）'));
+      } else L.push('- 未在谱库中匹配到对应特征峰，可能为未知峰/杂质峰');
+      L.push('', '> 说明：置信度综合了峰位与库峰偏差、峰宽合理性与峰显著度；仅作初筛参考。');
+      return L.join('\n');
     },
 
     /* ---------- B 负责：峰检测算法 ---------- */
@@ -123,12 +174,17 @@
           while (Rt < n - 1 && s[Rt] > half) Rt++;
           const fwhmL = x[L] + (half - s[L]) / ((s[L + 1] - s[L]) || 1) * (x[L + 1] - x[L]);
           const fwhmR = x[Rt - 1] + (half - s[Rt - 1]) / ((s[Rt] - s[Rt - 1]) || 1) * (x[Rt] - x[Rt - 1]);
+          const fw = Number(R.Utils.clamp(fwhmR - fwhmL, 0, 300).toFixed(1));
+          const assign = this.matchPeak(center);
+          const libCands = R.Library ? R.Library.assignPeak({ x: center, fwhm: fw, height: s[i] }) : [];
           found.push({
             x: Number(center.toFixed(1)),
             y: Number(Math.max(0, y[i]).toFixed(1)),
             height: Number(s[i].toFixed(1)),
-            fwhm: Number(R.Utils.clamp(fwhmR - fwhmL, 0, 300).toFixed(1)),
-            assignment: this.matchPeak(center)
+            fwhm: fw,
+            assignment: assign,
+            libMatch: libCands.length ? libCands[0].lib : null,
+            confidence: 0
           });
         }
       }
@@ -138,7 +194,11 @@
         const dup = merged.find(m => Math.abs(m.x - p.x) < Math.max(18, (m.fwhm + p.fwhm) * 0.4));
         if (!dup) merged.push(p);
       });
-      return merged.slice(0, 12).sort((a, b) => a.x - b.x);
+      const out = merged.slice(0, 12).sort((a, b) => a.x - b.x);
+      // 6. 置信度（依赖最终峰列表的相对高度）
+      const maxH = out.reduce((mx, p) => Math.max(mx, p.height), 0);
+      out.forEach(p => { p.confidence = confidenceOf(p.x, p.fwhm, p.height, maxH); });
+      return out;
     },
 
     matchPeak(pos) {
@@ -153,13 +213,16 @@
     renderPeaks(peaks) {
       this.peakCount.textContent = peaks.length + ' 个峰';
       if (!peaks.length) {
-        this.peakTable.innerHTML = '<tr><td colspan="4" class="ai-empty">未检测到明显峰，请先执行去噪</td></tr>';
+        this.peakTable.innerHTML = '<tr><td colspan="5" class="ai-empty">未检测到明显峰，请先执行去噪</td></tr>';
         return;
       }
-      this.peakTable.innerHTML = peaks.map(p =>
-        '<tr><td class="mono">' + p.x + '</td><td class="mono">' + p.y + '</td>' +
-        '<td class="mono">' + p.fwhm + '</td><td>' + escapeHtml(p.assignment) + '</td></tr>'
-      ).join('');
+      this.peakTable.innerHTML = peaks.map(p => {
+        const cls = p.confidence >= 75 ? 'conf high' : p.confidence >= 50 ? 'conf mid' : 'conf low';
+        return '<tr data-peak-x="' + p.x + '"><td class="mono">' + p.x + '</td><td class="mono">' + p.y + '</td>' +
+          '<td class="mono">' + p.fwhm + '</td>' +
+          '<td><span class="' + cls + '">' + (p.confidence != null ? p.confidence + '%' : '—') + '</span></td>' +
+          '<td>' + escapeHtml(p.assignment) + '</td></tr>';
+      }).join('');
     },
 
     /* ---------- 本地演示报告（无需 API Key） ---------- */
@@ -169,10 +232,10 @@
         this.output.innerHTML = '<span class="ai-placeholder">请先载入信号并执行去噪</span>';
         return;
       }
-      const lines = ['### 本地峰归属初判（规则库匹配）', ''];
+      const lines = ['### 本地峰归属初判（谱库匹配 + 规则库）', ''];
       lines.push('共检测到 **' + peaks.length + '** 个显著峰，按拉曼位移排序：', '');
       peaks.forEach((p, i) => {
-        lines.push((i + 1) + '. **' + p.x + ' cm⁻¹** · 相对强度 ' + p.height + ' · FWHM ≈ ' + p.fwhm + ' cm⁻¹ → ' + p.assignment);
+        lines.push((i + 1) + '. **' + p.x + ' cm⁻¹** · 相对强度 ' + p.height + ' · FWHM ≈ ' + p.fwhm + ' cm⁻¹ · 置信度 ' + p.confidence + '% → ' + p.assignment);
       });
       const materials = {};
       PEAK_LIBRARY.forEach(item => {
@@ -182,8 +245,17 @@
       });
       const guess = Object.entries(materials).sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0] + '（' + e[1] + ' 个特征峰）');
       lines.push('', '**可能样品/组分**：' + (guess.length ? guess.join('、') : '暂无法判断'));
-      lines.push('', '> 这是基于内置特征峰表的本地规则判断。管理员在服务端配置 API Key 后，可让大语言模型结合峰强比、峰宽与仪器条件做更深入的物相与结构解读（密钥由后端代理保管，浏览器不接触）。');
-      this.output.innerHTML = renderMarkdown(lines.join('\n'));
+      const top = R.State.match || [];
+      if (top.length) {
+        lines.push('', '**谱库匹配 Top-3（匹配度 / 特征峰覆盖）**：');
+        top.slice(0, 3).forEach((m, i) => {
+          lines.push((i + 1) + '. ' + m.name + '（' + m.formula + '）— 匹配度 **' + m.score + '** · 覆盖 ' + m.coverage + '% · 平均峰位误差 ' + (m.meanErr == null ? '—' : m.meanErr + ' cm⁻¹'));
+        });
+      }
+      lines.push('', '> 这是基于内置谱库与特征峰表的本地规则判断。管理员在服务端配置 API Key 后，可让大语言模型结合峰强比、峰宽与仪器条件做更深入的物相与结构解读（密钥由后端代理保管，浏览器不接触）。');
+      const md = lines.join('\n');
+      R.State.lastReport = md;
+      this.output.innerHTML = renderMarkdown(md);
     },
 
     /* ---------- A/C 负责：后端代理配置与调用（浏览器不持有 Key） ---------- */
@@ -281,20 +353,33 @@
       }
 
       const acq = R.State.acquisition || {};
+      const mt = R.State.metrics || {};
+      const curve = describeCurve(R.State.result || R.State.raw);
       const prompt = [
-        '你是一位拉曼光谱分析专家。请基于以下从去噪后拉曼光谱中自动检测出的峰，给出专业、简洁的中文分析报告。',
+        '你是一位拉曼光谱分析专家。请基于以下从去噪后拉曼光谱中自动检测出的峰与整条曲线的形态描述，给出专业、简洁的中文分析报告。',
         '',
         '仪器与采集条件：激光波长 ' + (acq.laser || '未知') + ' nm，功率 ' + (acq.power || '未知') + '%，积分时间 ' + (acq.integration || '未知') + ' s，累加 ' + (acq.accumulations || '未知') + ' 次；去噪模型：' + (R.State.model || '未知') + '。',
         '',
-        '检测到的峰（峰位 cm⁻¹ / 原始强度 / 半高宽 cm⁻¹ / 规则库初判）：',
-        JSON.stringify(peaks.map(p => ({ shift: p.x, intensity: p.y, fwhm: p.fwhm, hint: p.assignment })), null, 2),
+        '去噪质量指标：SNR 提升 ' + (mt.snrGain == null ? '未知' : (mt.snrGain >= 0 ? '+' : '') + mt.snrGain.toFixed(1) + ' dB') +
+          '，相关系数 ' + (mt.corr == null ? '未知' : mt.corr.toFixed(4)) +
+          '，基线抑制率 ' + (mt.baselineSuppress == null ? '未知' : mt.baselineSuppress.toFixed(1) + '%') +
+          (mt.hasReference ? '，RMSE(对真值) ' + (mt.rmseRef == null ? '未知' : mt.rmseRef.toFixed(1)) : '') + '。',
+        '',
+        '整条曲线形态（用于判断基线/荧光/宽包/肩峰/异常尖峰）：',
+        curve.summary,
+        '',
+        '检测到的峰（峰位 cm⁻¹ / 原始强度 / 半高宽 cm⁻¹ / 置信度 / 规则库初判 / 谱库候选）：',
+        JSON.stringify(peaks.map(p => ({ shift: p.x, intensity: p.y, fwhm: p.fwhm, confidence: p.confidence, hint: p.assignment, lib: p.libMatch || null })), null, 2),
+        '',
+        '谱库匹配 Top-5：',
+        JSON.stringify((R.State.match || []).slice(0, 5).map(m => ({ name: m.name, formula: m.formula, score: m.score, coverage: m.coverage })), null, 2),
         '',
         '请按以下结构输出：',
-        '1. 主要峰归属与可能的分子振动模式',
-        '2. 样品物相 / 组分推断及依据（含峰强比、D/G 比等，如适用）',
-        '3. 光谱质量评价（信噪比、峰宽、荧光背景、可能的伪峰）',
+        '1. 主要峰归属与可能的分子振动模式（逐条给出依据与置信度，引用上面"谱库候选"）',
+        '2. 样品物相 / 组分推断及依据（含峰强比、D/G 比等，如适用；结合谱库匹配排名说明）',
+        '3. 光谱质量评价（信噪比、峰宽、荧光背景、宽包与肩峰、可能的伪峰/宇宙射线残留）',
         '4. 进一步验证建议',
-        '注意：如证据不足请明确说明不确定性，不要编造结论。'
+        '注意：如证据不足请明确说明不确定性，不要编造结论；引用峰库结果时请注明"来源：内置谱库"。'
       ].join('\n');
 
       this.analyzeBtn.disabled = true;
@@ -321,6 +406,7 @@
         }
         const text = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
         if (!text) throw new Error('接口未返回分析内容');
+        R.State.lastReport = text;
         this.output.innerHTML = renderMarkdown(text);
       } catch (err) {
         this.output.innerHTML = '<span class="ai-error">调用失败：' + escapeHtml(err.message) +
@@ -330,6 +416,61 @@
       }
     }
   };
+
+  /* 整条曲线形态描述：把 600+ 点的曲线压缩成可读的结构化描述，喂给大模型 */
+  function describeCurve(spec) {
+    const x = spec.x, y = spec.y, n = y.length;
+    const base = R.Metrics ? R.Metrics.baseline(y) : new Array(n).fill(0);
+    const residual = y.map((v, i) => v - base[i]);
+    const residualMin = Math.min.apply(null, residual);
+    const residualMax = Math.max.apply(null, residual);
+    const meanAbs = residual.reduce((s, v) => s + Math.abs(v), 0) / n;
+    // 分段基线与峰幅（把波数分 6 段）
+    const segs = 6, segInfo = [];
+    for (let k = 0; k < segs; k++) {
+      const s = Math.floor(k * n / segs), e = Math.min(n, Math.floor((k + 1) * n / segs));
+      let mx = -Infinity, mn = Infinity, bsum = 0;
+      for (let i = s; i < e; i++) { mx = Math.max(mx, y[i]); mn = Math.min(mn, y[i]); bsum += residual[i]; }
+      segInfo.push({
+        range: [Math.round(x[s]), Math.round(x[e - 1])],
+        base: Math.round(base[Math.floor((s + e) / 2)]),
+        peak: Math.round(mx),
+        surf: Math.round(mx - base[Math.floor((s + e) / 2)])
+      });
+    }
+    // 斜率/基线形态：比较首尾基线高低
+    const baseHead = base[Math.floor(n * 0.05)], baseTail = base[Math.floor(n * 0.95)];
+    const slope = baseTail - baseHead;
+    let baselineType = '平坦';
+    if (slope > Math.abs(baseHead) * 0.25 + 150) baselineType = '随波数上升（可能荧光/强背景）';
+    else if (slope < -(Math.abs(baseHead) * 0.25 + 150)) baselineType = '随波数下降';
+    else {
+      // 看中段是否隆起（宽包）
+      const mid = base[Math.floor(n / 2)];
+      if (mid > Math.max(baseHead, baseTail) + 200) baselineType = '中间隆起（宽荧光包或宽峰）';
+    }
+    // 是否有"超窄超高"异常脉冲（宇宙射线残留）
+    const diffs = [];
+    for (let i = 1; i < n; i++) diffs.push(Math.abs(y[i] - y[i - 1]));
+    const sorted = diffs.slice().sort((a, b) => a - b);
+    const p99 = sorted[Math.floor(sorted.length * 0.99)] || 0;
+    const spikes = diffs.filter(d => d > p99 * 3.5 && d > 1500).length;
+    // 粗略峰数（残差 > meanAbs*4 的连通区）
+    let regions = 0, inRegion = false;
+    for (let i = 0; i < n; i++) {
+      const isPeak = residual[i] > meanAbs * 3.2;
+      if (isPeak && !inRegion) { regions++; inRegion = true; }
+      else if (!isPeak) inRegion = false;
+    }
+    const parts = [];
+    parts.push('基线形态：' + baselineType + '（基线 ' + Math.round(baseHead) + ' → ' + Math.round(baseTail) + '，' + (slope >= 0 ? '+' : '') + Math.round(slope) + '）');
+    parts.push('信号面幅：' + Math.round(residualMin) + ' ~ ' + Math.round(residualMax) + '（平均绝对残差 ' + Math.round(meanAbs) + '）');
+    parts.push('分段概览（区间 cm⁻¹ | 基线 | 峰顶 | 超出基线）：' + segInfo.map(s =>
+      s.range[0] + '-' + s.range[1] + ' | ' + s.base + ' | ' + s.peak + ' | ' + s.surf).join('；'));
+    parts.push('疑似超窄尖峰脉冲（可能宇宙射线残留）：' + spikes + ' 处');
+    parts.push('残差超阈值连通区（粗略宽包/峰个数）：' + regions);
+    return { summary: parts.join('\n') };
+  }
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

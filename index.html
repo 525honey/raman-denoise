@@ -46,7 +46,7 @@
         
       </div>
       <div data-page-node-id="jA6TGYg1hZTnWM8l5EyH9q" class="sim-body">
-        <div data-page-node-id="pH1o94QFMdFlup3eSoPFT9" class="sim-controls">
+        <div class="sim-controls">
           <div data-page-node-id="8IPu152FQxXBW2ZFrY5dtR" class="sim-grid">
             <label data-page-node-id="WXzvZPBdZ0yGQSMctNCcCr" class="sim-field"><span data-page-node-id="nEtpGJhe7v9Yl6QN86sd0U">样品类型</span>
               <select data-page-node-id="RVgY5CIGloZ6cQwP512U3W" id="sim-sample" class="select-ctrl">
@@ -92,6 +92,15 @@
           <button data-page-node-id="mzZpQ75z6M8mCk7PXUOoqL" type="button" class="btn btn-primary btn-sim" id="sim-start-btn">开始采集并读入数据</button>
           
         </div>
+      </div>
+      <div class="aux-body" style="border-top:1px solid var(--line-soft);padding-top:16px">
+        <div class="panel-tag" style="margin-bottom:10px">DATA AUGMENTATION · 合成噪声增广数据集</div>
+        <div class="sim-grid" id="aug-grid"></div>
+        <div class="aux-row">
+          <button type="button" class="btn btn-outline" id="aug-generate-btn" style="padding:8px 14px">生成增广光谱</button>
+          <span class="hint">每条都带「干净真值」参考，可用来验证算法 / 训练模型；生成后点击「载入」即可上车</span>
+        </div>
+        <div class="aux-list" id="aug-list"><span class="hint">尚未生成增广数据</span></div>
       </div>
     </section>
 
@@ -228,10 +237,19 @@
             <span data-page-node-id="4JOQwfAXahkGBH3logibEs" class="chart-placeholder">去噪前后对比曲线</span>
           </div>
           <div data-page-node-id="6coQGbJcECOeYInk97sIFa" class="metrics" id="metrics">
-            <div data-page-node-id="ucqlCtwOQ3dBRxRQ61tZVG" class="metric"><span data-page-node-id="3LSanGkX5i5Du2FpDyVBVW">信噪比 SNR</span><strong data-page-node-id="NHyCRcUYFLA4EY5BuenAGH" id="metric-snr">—</strong></div>
-            <div data-page-node-id="OQwgG72DhKC6C4M2shezcF" class="metric"><span data-page-node-id="OQG9nsIEztCGQDyASsmLg7">均方误差 MSE</span><strong data-page-node-id="3GVPR73uCC2ybyxKeKYowa" id="metric-mse">—</strong></div>
+            <div class="metric"><span>去噪后 SNR</span><strong id="metric-snr">—</strong></div>
+            <div class="metric"><span>SNR 提升</span><strong id="metric-snr-gain">—</strong></div>
+            <div class="metric"><span>相关系数 r</span><strong id="metric-corr">—</strong></div>
+            <div class="metric"><span>拟合优度 R²</span><strong id="metric-r2">—</strong></div>
+            <div class="metric"><span>均方误差 MSE</span><strong id="metric-mse">—</strong></div>
+            <div class="metric"><span>基线抑制率</span><strong id="metric-baseline">—</strong></div>
           </div>
+          <div class="output-stat hint" id="output-stat">噪声 σ：—</div>
           <button data-page-node-id="M7YNTDKiQc5AC1WKNOGcpm" type="button" class="btn btn-primary btn-run" id="run-btn">执行去噪处理</button>
+          <div class="output-tools">
+            <label class="auto-toggle" title="切换模型或拖动参数后自动重新去噪"><input type="checkbox" id="auto-rerun" checked=""> 参数变化自动重跑</label>
+            <button type="button" class="btn btn-outline" id="compare-btn" style="padding:7px 11px;font-size:11px">四模型对比</button>
+          </div>
           <div data-page-node-id="00HQXyEXGXx8QmoaD7lgOa" class="download-row">
             <label data-page-node-id="Nl5hT7Jc5use9iJCwgL6xf" class="field-label" for="export-format">导出格式</label>
             <select data-page-node-id="0sdy7QVL5MHRKGbCvri9Bw" id="export-format" class="select-ctrl">
@@ -259,13 +277,21 @@
           <div data-page-node-id="angvd55zen453zPEkItV9E" class="ai-subhead"><span data-page-node-id="vwdwfXBJjB2Q8OJGQGcBL9">自动峰检测</span><span data-page-node-id="hmZs8VoHD1whVEHJMHqu78" class="ai-count" id="ai-peak-count">0 个峰</span></div>
           <div data-page-node-id="OvALIyGOUONwcqF4YoiCQh" class="ai-table-wrap">
             <table data-page-node-id="W2nlw7yC4zdUPKHuF7BvYW" class="ai-table">
-              <thead data-page-node-id="1SAF7tkFI2YXREdAje7ZWz"><tr data-page-node-id="XU78ZIrpCFdIz081Es9jLm"><th data-page-node-id="OBtoCQubMvANtFWWNhMsRU">峰位 cm⁻¹</th><th data-page-node-id="qLPKsDqIlNRKRDY1k66nv8">强度</th><th data-page-node-id="JGcTJCIwCBDQayf8Q2LYCI">FWHM</th><th data-page-node-id="kTZiH3DvoHFrDEtrJOMuvP">特征归属</th></tr></thead>
+              <thead data-page-node-id="1SAF7tkFI2YXREdAje7ZWz"><tr data-page-node-id="XU78ZIrpCFdIz081Es9jLm"><th>峰位 cm⁻¹</th><th>强度</th><th>FWHM</th><th>置信度</th><th>特征归属</th></tr></thead>
               <tbody data-page-node-id="ZhMoYbEvAJLW3By21KPBJx" id="ai-peak-table">
-                <tr data-page-node-id="FMXpi8sUd3EjMaX3bBmNfp"><td data-page-node-id="VOoCzBedN9REA5VNfoBpXX" colspan="4" class="ai-empty">请先执行去噪，系统将自动检测峰</td></tr>
+                <tr data-page-node-id="FMXpi8sUd3EjMaX3bBmNfp"><td data-page-node-id="VOoCzBedN9REA5VNfoBpXX" colspan="5" class="ai-empty">请先执行去噪，系统将自动检测峰</td></tr>
               </tbody>
             </table>
           </div>
-          
+          <p class="hint">悬停峰表行可在曲线图上高亮峰位；点击某行查看该峰详细归属与谱库候选。</p>
+          <div class="ai-subhead"><span>谱库匹配 Top-5</span><span class="hint">内置 18 种常见物质</span></div>
+          <div class="match-summary" id="match-summary"><span class="hint">等待峰检测结果…</span></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>#</th><th>候选物相</th><th>匹配度</th><th>特征峰覆盖</th><th>平均峰位误差</th></tr></thead>
+              <tbody id="match-table-body"><tr><td colspan="5" class="ai-empty">执行去噪后自动匹配</td></tr></tbody>
+            </table>
+          </div>
         </div>
         <div data-page-node-id="VCLAy0TQ3pTc44X8G4P8VW" class="ai-col">
           <div data-page-node-id="ZDPi28QV4Iu3nOj3Tclywv" class="ai-subhead"><span data-page-node-id="BI0cwihHBDtLndFNRB5KPB">大语言模型分析</span><span data-page-node-id="Oh0XO65lqpDbBRz9d8dA15" class="hint">后端代理 · 密钥不经过浏览器</span></div>
@@ -312,20 +338,119 @@
         </div>
       </div>
     </section>
+
+    <!-- ========== 扩展模块 06：定量指标与实验报告（负责人 A）========== -->
+    <section class="aux-panel" id="report-panel" aria-label="定量报告与导出">
+      <div class="panel-head">
+        <div>
+          <div class="panel-tag">06 / QUANT &amp; REPORT · 定量分析与报告</div>
+          <h2>可复现实验记录与分析报告</h2>
+        </div>
+      </div>
+      <div class="aux-body">
+        <p class="aux-note" id="report-hint">执行去噪后，这里汇总噪声估计与参考误差；可一键导出包含指标、峰表、谱库匹配与 AI 解读的完整报告。</p>
+        <div class="report-btns">
+          <button type="button" class="btn btn-primary" id="report-md-btn">导出 Markdown 报告</button>
+          <button type="button" class="btn btn-outline" id="report-html-btn">导出 HTML 报告</button>
+          <button type="button" class="btn btn-outline" id="report-json-btn">导出 JSON 数据</button>
+          <button type="button" class="btn btn-ghost" id="share-preset-btn">生成参数预设链接</button>
+        </div>
+        <div class="preset-url-row" id="preset-url-row">
+          <label class="field-label" for="preset-url">预设链接（把模型 + 参数编码在 # 后，发给别人打开即可复现）：</label>
+          <input type="text" id="preset-url" readonly>
+          <div class="aux-row" style="margin-top:6px">
+            <button type="button" class="btn btn-ghost" id="apply-preset-btn">应用粘贴的预设链接</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 扩展模块 07：四模型对比（负责人 A）========== -->
+    <section class="aux-panel" id="compare-panel" style="display:none" aria-label="多模型对比">
+      <div class="panel-head">
+        <div>
+          <div class="panel-tag">07 / MODEL COMPARE · 多模型对比</div>
+          <h2>同一信号、四种算法同台比较</h2>
+        </div>
+        <button type="button" class="btn btn-ghost" id="compare-hide-btn">收起</button>
+      </div>
+      <div class="aux-body">
+        <p class="aux-note" id="compare-note"></p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>模型</th><th>SNR 提升</th><th>相关系数 r</th><th>R²</th><th>RMSE(真值)</th><th>基线抑制</th></tr></thead>
+            <tbody id="compare-body"></tbody>
+          </table>
+        </div>
+        <div class="output-chart" id="compare-chart" style="min-height:200px"></div>
+      </div>
+    </section>
+
+    <!-- ========== 扩展模块 08：批量处理（负责人 C）========== -->
+    <section class="aux-panel" id="batch-panel" aria-label="批量处理">
+      <div class="panel-head">
+        <div>
+          <div class="panel-tag">08 / BATCH • 批量处理</div>
+          <h2>多样品批量去噪与指标汇总</h2>
+        </div>
+        <span class="panel-owner" id="batch-count">0 条</span>
+      </div>
+      <div class="aux-body">
+        <div class="aux-row">
+          <button type="button" class="btn btn-ghost" id="batch-add-current-btn">加入当前光谱</button>
+          <button type="button" class="btn btn-primary" id="batch-run-btn">批量处理（用当前模型/参数）</button>
+          <button type="button" class="btn btn-outline" id="batch-export-btn">导出指标 CSV</button>
+          <button type="button" class="btn btn-ghost" id="batch-clear-btn">清空</button>
+          <span class="hint" id="batch-status">可多选文件拖入或点击「加入当前光谱」</span>
+        </div>
+        <div class="metrics" id="batch-summary"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>名称</th><th>SNR 提升</th><th>相关系数</th><th>RMSE(真值)</th></tr></thead>
+            <tbody id="batch-body"><tr><td colspan="5" class="ai-empty">尚未加入光谱</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 扩展模块 09：处理历史（负责人 A）========== -->
+    <section class="aux-panel" id="history-panel" aria-label="处理历史">
+      <div class="panel-head">
+        <div>
+          <div class="panel-tag">09 / HISTORY · 处理历史</div>
+          <h2>本次会话的处理记录</h2>
+        </div>
+        <span class="panel-owner" id="history-count">0 条</span>
+      </div>
+      <div class="aux-body">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>时间</th><th>来源</th><th>模型</th><th>SNR 提升</th><th>峰数</th></tr></thead>
+            <tbody id="history-body"><tr><td colspan="5" class="ai-empty">暂无记录</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer data-page-node-id="hdrKHGfeLgSgkwd8hbxmZL" class="site-footer">
-    <span data-page-node-id="pEcnPPWdATd1qyCGbBIcZK">Raman Denoise Lab · v0.2</span>
+    <span data-page-node-id="pEcnPPWdATd1qyCGbBIcZK">Raman Denoise Lab · v0.4</span>
     
   </footer>
 
   <script data-page-node-id="ThhLYkelt2r2kLVmOYH5lU" src="js/config.js"></script>
+  <script src="js/metrics.js"></script>
+  <script src="js/filter-lab.js"></script>
+  <script src="js/spectral-chart.js"></script>
+  <script src="js/spectral-library.js"></script>
   <script data-page-node-id="wsv0uv6jKZeeTbmHDEC4t0" src="js/input-module.js"></script>
   <script data-page-node-id="R1MahmLs6G20cUnfOtjrtx" src="js/model-module.js"></script>
   <script data-page-node-id="qWsXsl83SUCiHhwql7LH37" src="js/param-module.js"></script>
   <script data-page-node-id="GDNcu79tTpSfQNIBH3kRYy" src="js/output-module.js"></script>
   <script data-page-node-id="WgSgPqOnWnDhAeqoFNOsPn" src="js/instrument-sim-module.js"></script>
   <script data-page-node-id="cWcYHNe2RlesEJXMgJ2NoZ" src="js/ai-analysis-module.js"></script>
+  <script src="js/report-module.js"></script>
+  <script src="js/batch-module.js"></script>
   <script data-page-node-id="W3V359sMbD0CTWDH8urlKK" src="js/main.js"></script>
 
 

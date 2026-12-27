@@ -404,11 +404,134 @@ input[type="range"]::-moz-range-thumb {
 }
 .ai-output strong { color: var(--text); }
 
+/* ============================================================
+   v0.4 新增：交互图表 / 指标 / 谱库匹配 / 批量 / 对比 / 报告 / 历史
+   ============================================================ */
+
+/* ---------- 交互式光谱图表组件 ---------- */
+.sc-root { display: flex; flex-direction: column; }
+.sc-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 8px 4px; flex-wrap: wrap;
+}
+.sc-legend { display: flex; flex-wrap: wrap; gap: 10px; }
+.sc-leg { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--text-dim); }
+.sc-leg i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.sc-tools { display: flex; align-items: center; gap: 6px; }
+.sc-btn {
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--text-dim);
+  font-family: var(--mono); font-size: 10px; border-radius: 4px; padding: 2px 7px; cursor: pointer;
+}
+.sc-btn:hover { color: var(--cyan); border-color: var(--cyan-dim); }
+.sc-btn.on { color: var(--violet); border-color: var(--violet); }
+.sc-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.sc-zoom-hint { font-family: var(--mono); font-size: 9px; color: var(--text-mute); }
+.sc-canvas-wrap { position: relative; flex: 1 1 auto; min-height: 96px; }
+.sc-svg { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.sc-grid { stroke: var(--line-soft); stroke-width: 1; }
+.sc-grid-v { stroke-dasharray: 2 4; opacity: 0.55; }
+.sc-axis-line { stroke: var(--line); stroke-width: 1; }
+.sc-axis { fill: var(--text-mute); font-family: var(--mono); font-size: 9px; }
+.sc-empty { fill: var(--text-mute); font-family: var(--mono); font-size: 11px; }
+.sc-cross { stroke: var(--cyan); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.8; }
+.sc-zero-line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.5; }
+.sc-peak-line { stroke: var(--ok); stroke-width: 1; opacity: 0.42; }
+.sc-peak-line.active { stroke: #fbbf24; stroke-width: 1.8; opacity: 1; }
+.sc-peak-tag { fill: var(--ok); font-family: var(--mono); font-size: 8px; opacity: 0.85; }
+.sc-peak-tag.active { fill: #fbbf24; font-weight: 700; opacity: 1; }
+.sc-tooltip {
+  position: absolute; z-index: 5; pointer-events: none;
+  background: rgba(4, 12, 20, 0.94); border: 1px solid var(--cyan-dim);
+  border-radius: 6px; padding: 7px 9px; font-family: var(--mono); font-size: 10px;
+  color: var(--text-dim); box-shadow: 0 4px 18px rgba(0,0,0,0.5); min-width: 120px;
+}
+.sc-tip-x { color: var(--cyan); margin-bottom: 3px; }
+.sc-tip-row { display: flex; align-items: center; gap: 5px; }
+.sc-tip-row i { width: 8px; height: 3px; display: inline-block; }
+.sc-tip-row span { flex: 1; }
+.sc-tip-row b { color: var(--text); }
+
+/* ---------- 输出区新增指标卡 ---------- */
+.metrics { grid-template-columns: repeat(3, 1fr); }
+.metric small { font-family: var(--mono); font-size: 9px; color: var(--text-mute); }
+.metric strong { font-size: 13px; }
+.output-tools { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.auto-toggle { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-mute); font-family: var(--mono); cursor: pointer; }
+.auto-toggle input { accent-color: var(--cyan); }
+
+/* ---------- 谱库匹配 / 批量 / 对比表格 ---------- */
+.data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.data-table th {
+  text-align: left; padding: 7px 8px; color: var(--text-dim); font-weight: 500;
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel-2);
+}
+.data-table td { padding: 7px 8px; border-bottom: 1px solid var(--line-soft); color: var(--text-dim); }
+.data-table td.mono { font-family: var(--mono); color: var(--text); }
+.data-table tr.is-current td { background: rgba(34,211,238,0.06); }
+.data-table tr.is-focus td { background: rgba(251,191,36,0.10); }
+.data-table td small { color: var(--text-mute); }
+.table-wrap { max-height: 280px; overflow: auto; border: 1px solid var(--line-soft); border-radius: 6px; }
+.match-bar { display: inline-block; width: 46px; height: 4px; background: var(--line); border-radius: 2px; margin-left: 6px; vertical-align: middle; overflow: hidden; }
+.match-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--ok)); }
+.match-summary { font-size: 11px; color: var(--text-dim); }
+.match-summary b { color: var(--cyan); font-family: var(--mono); }
+.badge-best {
+  display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 3px;
+  font-family: var(--mono); font-size: 9px; color: #04121a; background: var(--ok);
+}
+.conf { font-family: var(--mono); font-size: 10px; padding: 1px 5px; border-radius: 3px; }
+.conf.high { color: var(--ok); background: rgba(52,211,153,0.12); }
+.conf.mid { color: var(--cyan); background: rgba(34,211,238,0.10); }
+.conf.low { color: #fbbf24; background: rgba(251,191,36,0.10); }
+
+/* ---------- 批量 / 对比 / 报告 / 历史 面板通用 ---------- */
+.aux-panel {
+  margin-top: 34px; background: linear-gradient(180deg, var(--panel) 0%, var(--bg-soft) 100%);
+  border: 1px solid var(--line); border-radius: 12px; overflow: hidden; position: relative;
+}
+.aux-panel::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--ok), var(--cyan), var(--ok)); opacity: 0.75;
+}
+.aux-body { padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 14px; }
+.aux-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.aux-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.aux-note { font-size: 11px; color: var(--text-dim); }
+.aux-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.aug-chip {
+  display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px;
+  color: var(--text-dim); border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; background: var(--bg);
+}
+.aug-chip b { color: var(--cyan); font-weight: 500; }
+.aug-load {
+  background: none; border: 1px solid var(--line); border-radius: 3px; color: var(--cyan);
+  font-size: 9px; padding: 1px 5px; cursor: pointer; font-family: var(--mono);
+}
+.aug-load:hover { border-color: var(--cyan); }
+.aug-range { display: flex; gap: 8px; align-items: center; }
+.aug-range input[type="range"] { flex: 1; min-width: 40px; }
+.preset-url-row { display: none; margin-top: 8px; }
+.preset-url-row input {
+  width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+  color: var(--cyan); font-family: var(--mono); font-size: 10px; padding: 7px 9px;
+}
+.preset-url-row input:focus { outline: none; border-color: var(--cyan); }
+.hash-chip {
+  display: inline-block; margin-left: 12px; padding: 2px 8px; border: 1px solid var(--cyan-dim);
+  border-radius: 10px; color: var(--cyan); font-family: var(--mono); font-size: 10px;
+}
+.hidden-file-reports { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+.report-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.report-btns .btn { padding: 8px 12px; font-size: 11px; }
+.empty-note { color: var(--text-mute); font-family: var(--mono); font-size: 11px; }
+
 @media (max-width: 1100px) {
   .sim-body, .ai-body { grid-template-columns: 1fr; }
   .sim-grid { grid-template-columns: repeat(2, 1fr); }
+  .aux-grid-2 { grid-template-columns: 1fr; }
 }
 @media (max-width: 680px) {
   .sim-grid, .ai-config { grid-template-columns: 1fr; }
   .ai-actions { flex-direction: column; }
+  .metrics { grid-template-columns: repeat(2, 1fr); }
 }

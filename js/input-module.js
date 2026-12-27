@@ -26,6 +26,13 @@
       });
     },
 
+    /* 迷你预览也升级为可缩放的交互图表（hover 可看数值） */
+    initChart() {
+      if (window.SpectralChart && !this.chart) {
+        this.chart = new window.SpectralChart(this.preview, { height: 118, legend: false, xLabel: '', yLabel: '' });
+      }
+    },
+
     bindEvents() {
       const self = this;
 
@@ -49,12 +56,14 @@
         })
       );
       this.dropZone.addEventListener('drop', e => {
-        const file = e.dataTransfer.files[0];
-        if (file) self.readFile(file);
+        const files = Array.from(e.dataTransfer.files || []);
+        if (files.length > 1) self.readMultiple(files);
+        else if (files[0]) self.readFile(files[0]);
       });
       this.fileInput.addEventListener('change', e => {
-        const file = e.target.files[0];
-        if (file) self.readFile(file);
+        const files = Array.from(e.target.files || []);
+        if (files.length > 1) self.readMultiple(files);
+        else if (files[0]) self.readFile(files[0]);
       });
 
       let timer;
@@ -97,6 +106,42 @@
       reader.readAsText(file);
     },
 
+    /* 多文件：全部解析 → 加入批量列表，并把第一条载入当前输入 */
+    readMultiple(files) {
+      let pending = files.length, first = null, ok = 0;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          let spec = null;
+          try {
+            if (file.name.toLowerCase().endsWith('.json')) {
+              const obj = JSON.parse(reader.result);
+              const x = obj.x || obj.raman_shift || obj.wavenumber;
+              const y = obj.y || obj.intensity;
+              if (x && y) spec = R.makeSpectrum(x, y, { source: file.name });
+            } else {
+              spec = R.Utils.parseNumericPairs(reader.result);
+              if (spec) spec.meta.source = file.name;
+            }
+          } catch (err) { console.error('[Input] 解析失败:', err); }
+          if (spec) {
+            ok++;
+            if (!first) first = spec;
+            if (R.Batch) R.Batch.addSpectrum(spec, file.name);
+          }
+          if (--pending === 0) {
+            if (first) this.emit(first);
+            this.setStat('已导入 ' + ok + '/' + files.length + ' 个文件（' + (ok > 1 ? '已加入批量列表' : '') + '）');
+            if (ok > 1 && R.Batch) {
+              const hint = document.getElementById('batch-status');
+              if (hint) hint.textContent = '批量列表已加入 ' + ok + ' 条光谱，可点「批量处理」';
+            }
+          }
+        };
+        reader.readAsText(file);
+      });
+    },
+
     emit(spec) {
       R.State.raw = spec;
       this.setStat(spec.meta.points + ' 点 · 已就绪');
@@ -127,10 +172,15 @@
       return R.makeSpectrum(x, y, { source: 'demo' });
     },
 
-    /* 迷你折线预览（负责人 C 可换成 ECharts / Chart.js） */
+    /* 迷你折线预览（升级为可缩放交互图表） */
     renderPreview(spec) {
       if (!spec) {
         this.preview.innerHTML = '<span class="chart-placeholder">信号预览区</span>';
+        return;
+      }
+      if (window.SpectralChart) {
+        if (!this.chart) this.initChart();
+        this.chart.setSeries([{ name: '输入信号', x: spec.x, y: spec.y, color: '#22d3ee', width: 1.2 }]);
         return;
       }
       const w = 300, h = 96, pad = 6;

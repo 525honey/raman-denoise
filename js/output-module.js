@@ -1,9 +1,10 @@
 /* ============================================================
    output-module.js · 结果输出端（负责人 C 负责填充）
    ------------------------------------------------------------
-   职责：绘制去噪前后对比、计算评价指标、导出文件
+   职责：绘制交互式去噪前后对比图（悬停/缩放/峰标注/残差）、
+         计算评价指标、导出结果文件
    对外接口：Raman.Output.init()
-   监听：Raman.EVENTS.RESULT_READY → 渲染结果
+   监听：RESULT_READY → 渲染曲线与指标
    ============================================================ */
 
 (function (R) {
@@ -11,51 +12,67 @@
 
   const Output = {
     init() {
-      this.chart = document.getElementById('output-chart');
-      this.snr = document.getElementById('metric-snr');
-      this.mse = document.getElementById('metric-mse');
+      this.chart = new window.SpectralChart('output-chart', {
+        height: 190,
+        showResidual: true,
+        onPick: xw => R.Bus.emit('chart:peak-picked', xw)
+      });
+      this.residualBtn = this.chart.residualBtn;
+
       this.downloadBtn = document.getElementById('download-btn');
       this.format = document.getElementById('export-format');
+      this.statLine = document.getElementById('output-stat');
 
       R.Bus.on(R.EVENTS.RESULT_READY, payload => {
-        this.render(payload.raw, payload.result);
+        this.render(payload.raw, payload.result, payload.explain);
         this.downloadBtn.disabled = false;
+      });
+
+      // 峰表行高亮 → 图上标注
+      R.Bus.on('peaks:focus', pos => this.chart.setActivePeak(pos));
+      R.Bus.on('peaks:blur', () => this.chart.setActivePeak(null));
+      // 图表点击 → 通知峰表
+      R.Bus.on('chart:peak-picked', xw => {
+        const peaks = R.State.peaks || [];
+        if (!peaks.length) return;
+        let best = null, bestD = Infinity;
+        peaks.forEach(p => { const d = Math.abs(p.x - xw); if (d < bestD) { bestD = d; best = p; } });
+        if (best && bestD < 40) R.Bus.emit('peaks:focus', best.x);
+        else R.Bus.emit('peaks:blur');
       });
 
       this.downloadBtn.addEventListener('click', () => this.download());
     },
 
-    render(raw, result) {
-      const w = 300, h = 150, pad = 10;
-      const all = raw.y.concat(result.y);
-      const maxY = Math.max.apply(null, all), minY = Math.min.apply(null, all);
-      const range = maxY - minY || 1;
-      const step = Math.max(1, Math.floor(raw.x.length / 240));
-      const path = (spec, color) => {
-        let d = '';
-        for (let i = 0; i < spec.x.length; i += step) {
-          const px = pad + (i / (spec.x.length - 1)) * (w - 2 * pad);
-          const py = h - pad - ((spec.y[i] - minY) / range) * (h - 2 * pad);
-          d += (d ? 'L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1) + ' ';
-        }
-        return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="1.3"/>';
-      };
-      this.chart.innerHTML =
-        '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
-        path(raw, '#5b748f') + path(result, '#22d3ee') +
-        '</svg>' +
-        '<span class="chart-legend"><i style="color:#5b748f">━━ 原始</i><i style="color:#22d3ee">━━ 去噪</i></span>';
+    render(raw, result, explain) {
+      // 曲线：原始（灰） + 去噪（青）；如有残差则传入残差
+      this.chart.setSeries([
+        { name: '原始信号', x: raw.x, y: raw.y, color: '#5b748f', width: 1 },
+        { name: '去噪结果', x: result.x, y: result.y, color: '#22d3ee', width: 1.6 }
+      ]);
+      const residual = explain && explain.residual
+        ? explain.residual
+        : { x: raw.x, y: raw.y.map((v, i) => v - result.y[i]) };
+      this.chart.setResidual(residual);
 
-      // 评价指标（以原始信号为参考，B/C 可换成更严谨定义）
-      let mse = 0, sig = 0;
-      for (let i = 0; i < raw.y.length; i++) {
-        const d = raw.y[i] - result.y[i];
-        mse += d * d; sig += raw.y[i] * raw.y[i];
+      // 指标（统一走 Metrics）
+      const m = R.Metrics.compute(raw, result);
+      R.State.metrics = m;
+      R.Bus.emit(R.EVENTS.METRICS_READY, m);
+
+      const fmt = (v, d) => v == null ? '—' : Number(v).toFixed(d == null ? 1 : d);
+      const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      set('metric-snr', fmt(m.snrDen, 1) + ' dB');
+      set('metric-snr-gain', (m.snrGain >= 0 ? '+' : '') + fmt(m.snrGain, 1) + ' dB');
+      set('metric-mse', fmt(m.mse, 1));
+      set('metric-corr', fmt(m.corr, 4));
+      set('metric-r2', fmt(m.r2, 4));
+      set('metric-baseline', fmt(m.baselineSuppress, 1) + '%');
+      if (this.statLine) {
+        this.statLine.textContent =
+          '噪声 σ：' + fmt(m.noiseRaw, 1) + ' → ' + fmt(m.noiseDen, 1) +
+          ' · 点数 ' + m.points + (m.hasReference ? ' · 含真值参考' : '');
       }
-      mse /= raw.y.length;
-      const snr = 10 * Math.log10((sig / raw.y.length) / (mse || 1e-9));
-      this.snr.textContent = snr.toFixed(1) + ' dB';
-      this.mse.textContent = mse.toFixed(1);
     },
 
     download() {

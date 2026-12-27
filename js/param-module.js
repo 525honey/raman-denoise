@@ -76,6 +76,39 @@
       this.render(ids);
     },
 
+    /* 返回某模型的默认参数对象 */
+    getDefaults(modelId) {
+      const ids = (R.Model.getModels()[modelId] || {}).params || [];
+      const out = {};
+      ids.forEach(id => { if (PARAM_DEFS[id]) out[id] = PARAM_DEFS[id].value; });
+      return out;
+    },
+
+    /* 应用一组参数（预设 / 分享链接）：渲染后逐个设置控件值 */
+    apply(modelId, values) {
+      const ids = (R.Model.getModels()[modelId] || {}).params || [];
+      if (!ids.length) return;
+      this.render(ids);
+      ids.forEach(id => {
+        if (values == null || values[id] == null) return;
+        const el = document.getElementById('param-' + id);
+        if (!el) return;
+        const def = PARAM_DEFS[id];
+        if (def && def.type === 'range') {
+          const v = R.Utils.clamp(Number(values[id]), def.min, def.max);
+          el.value = v;
+          const out = document.getElementById('out-' + id);
+          if (out) out.textContent = def.format(v);
+        } else {
+          el.value = String(values[id]);
+        }
+      });
+      this.emit();
+    },
+
+    /* 当前参数的拷贝 */
+    snapshot() { return Object.assign({}, R.State.params); },
+
     collect() {
       const ids = (R.Model.getModels()[R.State.model] || {}).params || [];
       const out = {};

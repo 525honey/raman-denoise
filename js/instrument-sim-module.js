@@ -40,6 +40,7 @@
       this.running = false;
       this.bindEvents();
       this.updateLaserHint();
+      this.buildAugmentation();
     },
 
     bindEvents() {
@@ -107,7 +108,7 @@
       });
 
       setTimeout(() => {
-        const spec = this.generate(p);
+        const spec = this.generate(p, { reference: true });
         R.State.acquisition = p;
         this.status.textContent = '采集完成 · ' + spec.meta.points + ' 点已送入输入端';
         this.progressBar.style.width = '100%';
@@ -119,8 +120,10 @@
       }, 260 * (steps.length + 1));
     },
 
-    /* 生成模拟光谱：真实峰 + 荧光背景 + 白噪声 + 宇宙尖峰 */
-    generate(p) {
+    /* 生成模拟光谱：真实峰 + 荧光背景 + 白噪声 + 宇宙尖峰
+       p.reference === true 时把"干净真值"也放进 meta.cleanY（用于指标 RMSE / 相关系数） */
+    generate(p, opts) {
+      opts = opts || {};
       const n = 600, x = [], y = [];
       const peaks = SAMPLES[p.sample].peaks;
       const fluoScale = LASER_FLUORESCENCE[p.laser] || 0.5;
@@ -128,6 +131,7 @@
       const sigma = (p.noise / 100) * 75 * Math.sqrt(powerFactor) /
                     Math.sqrt(Math.max(0.1, p.integration) * Math.max(1, p.accumulations));
 
+      const clean = opts.reference ? [] : null;
       for (let i = 0; i < n; i++) {
         const shift = 400 + i * (2800 / (n - 1));
         let val = 120; // 暗电流基线
@@ -138,6 +142,7 @@
           val += 950 * fluoScale * powerFactor * gaussian(shift, 1750, 900);
           val += 260 * fluoScale * powerFactor * (shift / 3200);
         }
+        if (clean) clean.push(Math.max(0, val));
         val += randn() * sigma;
         x.push(shift);
         y.push(Math.max(0, val));
@@ -151,7 +156,7 @@
         }
       }
 
-      return R.makeSpectrum(x, y, {
+      const meta = {
         source: 'sim:' + p.sample,
         simulated: true,
         laser: p.laser,
@@ -160,7 +165,84 @@
         integration: p.integration,
         accumulations: p.accumulations,
         noiseLevel: p.noise
+      };
+      if (clean) meta.cleanY = clean;
+      return R.makeSpectrum(x, y, meta);
+    },
+
+    /* ---------- 数据增强：批量合成不同噪声/荧光强度的含噪光谱 ---------- */
+    buildAugmentation() {
+      const grid = document.getElementById('aug-grid');
+      if (!grid) return;
+      const selects = ['sim-sample', 'sim-laser', 'sim-power', 'sim-integration', 'sim-accumulations', 'sim-fluorescence', 'sim-cosmic'];
+      const base = {};
+      selects.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        base[id] = el.type === 'checkbox' ? el.checked : el.value;
       });
+      grid.innerHTML =
+        '<label class="sim-field"><span>样品</span><select id="aug-sample" class="select-ctrl">' +
+          Object.entries(SAMPLES).map(([k, v]) => '<option value="' + k + '"' + (k === base['sim-sample'] ? ' selected' : '') + '>' + v.name + '</option>').join('') +
+        '</select></label>' +
+        '<label class="sim-field"><span>噪声范围 <output id="out-aug-noise">10–90%</output></span>' +
+          '<div class="aug-range"><input type="range" id="aug-noise-min" min="0" max="100" value="10"><input type="range" id="aug-noise-max" min="0" max="100" value="90"></div></label>' +
+        '<label class="sim-field"><span>每组条数</span><select id="aug-count" class="select-ctrl">' +
+          [1, 2, 3, 4, 5].map(n => '<option value="' + n + '"' + (n === 2 ? ' selected' : '') + '>' + n + ' 条</option>').join('') +
+        '</select></label>' +
+        '<label class="sim-field"><span>激光波长</span><select id="aug-laser" class="select-ctrl">' +
+          [532, 633, 785].map(l => '<option value="' + l + '"' + (String(l) === base['sim-laser'] ? ' selected' : '') + '>' + l + ' nm</option>').join('') +
+        '</select></label>';
+      const nmin = document.getElementById('aug-noise-min'), nmax = document.getElementById('aug-noise-max'), out = document.getElementById('out-aug-noise');
+      const upd = () => { out.textContent = nmin.value + '–' + nmax.value + '%'; if (Number(nmin.value) > Number(nmax.value)) nmax.value = nmin.value; };
+      nmin.addEventListener('input', upd); nmax.addEventListener('input', upd); upd();
+
+      const gen = document.getElementById('aug-generate-btn');
+      if (gen) {
+        const clone = gen.cloneNode(true);
+        gen.parentNode.replaceChild(clone, gen);
+        clone.addEventListener('click', () => {
+          const p = {
+            sample: document.getElementById('aug-sample').value,
+            laser: Number(document.getElementById('aug-laser').value),
+            power: Number(base['sim-power']),
+            integration: Number(base['sim-integration']) / 10,
+            accumulations: Number(base['sim-accumulations']),
+            noise: 50,
+            fluorescence: !!base['sim-fluorescence'],
+            cosmic: !!base['sim-cosmic']
+          };
+          const count = Number(document.getElementById('aug-count').value);
+          const lo = Number(nmin.value), hi = Number(nmax.value);
+          const list = [];
+          for (let i = 0; i < count; i++) {
+            const noise = count > 1 ? lo + (hi - lo) * i / (count - 1) : lo;
+            const spec = this.generate(Object.assign({}, p, { noise }), { reference: true });
+            spec.meta.augmentation = { run: i + 1, noise };
+            spec.meta.source = 'aug:' + p.sample + '_noise' + Math.round(noise);
+            list.push(spec);
+          }
+          R.State.augmented = (R.State.augmented || []).concat(list).slice(-50);
+          this.renderAugList();
+          R.Bus.emit('aug:generated', list);
+        });
+      }
+      this.renderAugList();
+    },
+
+    renderAugList() {
+      const box = document.getElementById('aug-list');
+      if (!box) return;
+      const list = R.State.augmented || [];
+      if (!list.length) { box.innerHTML = '<span class="hint">尚未生成增广数据</span>'; return; }
+      box.innerHTML = list.map((s, i) =>
+        '<span class="aug-chip" title="点击载入"><b>' + R.Utils.escapeHtml(s.meta.sample) + '</b> · 噪声' + Math.round(s.meta.augmentation.noise) + '%' +
+        ' <button type="button" class="aug-load" data-i="' + i + '">载入</button></span>'
+      ).join('');
+      box.querySelectorAll('.aug-load').forEach(btn => btn.addEventListener('click', () => {
+        const spec = list[Number(btn.dataset.i)];
+        R.Bus.emit(R.EVENTS.SIM_ACQUIRED, spec);
+      }));
     }
   };
 
