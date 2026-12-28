@@ -310,7 +310,22 @@
           <div class="ai-proxy-status" id="ai-proxy-status"><span class="ai-dot"></span><span id="ai-proxy-status-text">正在检测后端代理…</span></div>
           <div class="ai-admin-box" id="ai-admin-box" style="display:none">
             <div class="ai-subhead"><span>服务端密钥配置（仅管理员）</span><button type="button" class="ai-admin-toggle" id="ai-admin-close">收起</button></div>
-            <div class="ai-config">
+            <!-- 快捷配置：DeepSeek / OpenAI 一键启用 -->
+            <div id="ai-quick-row">
+              <div class="ai-config">
+                <label class="sim-field"><span>API Key（仅管理员知晓，存储于服务端）</span>
+                  <input type="password" id="ai-quick-key" class="select-ctrl" placeholder="sk-..." autocomplete="off">
+                </label>
+                <label class="sim-field"><span>管理员口令（留空则自动生成）</span>
+                  <input type="password" id="ai-quick-token" class="select-ctrl" placeholder="至少 6 位，可留空" autocomplete="off">
+                </label>
+              </div>
+              <div class="ai-actions" style="margin-top:10px">
+                <button type="button" class="btn btn-primary" id="ai-quick-btn">一键解锁并保存密钥</button>
+              </div>
+            </div>
+            <!-- 自定义接口才需要的完整配置 -->
+            <div class="ai-config" id="ai-save-row" style="display:none">
               <label class="sim-field"><span>管理员口令（首次设置即生效）</span>
                 <input type="password" id="ai-admin-token" class="select-ctrl" placeholder="至少 6 位" autocomplete="new-password">
               </label>
@@ -321,10 +336,13 @@
                 <input type="text" id="ai-admin-url" class="select-ctrl" placeholder="https://.../chat/completions">
               </label>
             </div>
-            <div class="ai-actions">
+            <div class="ai-actions" id="ai-save-row-actions" style="display:none;margin-top:10px">
               <button type="button" class="btn btn-primary" id="ai-save-config-btn">保存服务端密钥</button>
             </div>
-            <p class="hint">密钥用管理员口令加密后保存在服务端，不进 Git、不下发浏览器；普通用户只需点「AI 深度分析」。</p>
+            <div class="ai-actions" style="margin-top:10px">
+              <button type="button" class="btn btn-outline" id="ai-ping-btn" title="用服务端已保存的密钥发一条最小请求，验证 Key 是否有效">测试当前服务商连接</button>
+            </div>
+            <p class="hint" id="ai-admin-hint">密钥用管理员口令加密后保存在服务端，不进 Git、不下发浏览器。</p>
           </div>
           <div data-page-node-id="zfLKGc7eEHIDvHQil8FI0E" class="ai-actions">
             <button data-page-node-id="iNCrL0JpjbW1PETemwEww8" type="button" class="btn btn-ghost" id="ai-local-btn">本地解读（免 Key）</button>

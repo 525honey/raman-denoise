@@ -45,6 +45,23 @@ const MIME = {
 
 /* ---------- 密钥存储与加解密 ---------- */
 
+// 零依赖读取项目根目录下的 .env（已存在的真实环境变量优先级更高，不会被覆盖）
+(function loadDotEnv() {
+  const envFile = path.join(ROOT, '.env');
+  if (!fs.existsSync(envFile)) return;
+  try {
+    fs.readFileSync(envFile, 'utf8').split(/\r?\n/).forEach(line => {
+      const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/.exec(line);
+      if (!m) return;
+      let v = m[2].trim();
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
+      if (!(m[1] in process.env)) process.env[m[1]] = v;
+    });
+  } catch (e) {
+    console.error('[ai-proxy] 读取 .env 失败:', e.message);
+  }
+})();
+
 // 运行时内存中的明文密钥：{ provider: { apiKey, baseUrl, model } }
 const runtime = {};
 let store = null;
@@ -123,6 +140,14 @@ if (process.env.LLM_API_KEY) {
     apiKey: process.env.LLM_API_KEY,
     baseUrl: process.env.LLM_BASE_URL || PROVIDERS.deepseek.url,
     model: process.env.LLM_MODEL || PROVIDERS.deepseek.model
+  };
+}
+// DeepSeek 专用变量（DEEPSEEK_API_KEY），方便只配一个变量就启用 DeepSeek
+if (process.env.DEEPSEEK_API_KEY) {
+  runtime.deepseek = {
+    apiKey: process.env.DEEPSEEK_API_KEY,
+    baseUrl: process.env.DEEPSEEK_BASE_URL || PROVIDERS.deepseek.url,
+    model: process.env.DEEPSEEK_MODEL || PROVIDERS.deepseek.model
   };
 }
 if (process.env.OPENAI_API_KEY) {
@@ -299,6 +324,42 @@ const server = http.createServer(async (req, res) => {
       });
     } catch (e) {
       sendJson(res, 500, { ok: false, error: e.message });
+    }
+    return;
+  }
+
+  // 连通性测试：用服务端已保存的密钥发一条最小请求，验证 Key 是否有效（不泄露密钥）
+  if (req.method === 'POST' && pathname === '/api/ai/ping') {
+    try {
+      const body = await readJson(req);
+      const provider = String(body.provider || 'deepseek');
+      const cfg = runtime[provider];
+      if (!cfg) {
+        sendJson(res, 503, { ok: false, error: '服务端尚未配置该服务商的 API Key' });
+        return;
+      }
+      const model = String(body.model || '').trim() || cfg.model;
+      const t0 = Date.now();
+      const upstream = await forwardChat(cfg.baseUrl, cfg.apiKey, {
+        model,
+        messages: [{ role: 'user', content: '回复两个字：正常' }],
+        temperature: 0,
+        max_tokens: 16
+      });
+      if (upstream.status !== 200) {
+        const msg = upstream.data && upstream.data.error && upstream.data.error.message;
+        sendJson(res, 200, { ok: false, error: msg || ('上游返回 HTTP ' + upstream.status), latency: Date.now() - t0 });
+        return;
+      }
+      sendJson(res, 200, {
+        ok: true,
+        provider,
+        model,
+        latency: Date.now() - t0,
+        reply: upstream.data && upstream.data.choices && upstream.data.choices[0] && upstream.data.choices[0].message.content || ''
+      });
+    } catch (e) {
+      sendJson(res, 200, { ok: false, error: e.message });
     }
     return;
   }

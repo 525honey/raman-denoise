@@ -1,6 +1,6 @@
 # Raman Denoise Lab · 协作与拼装说明
 
-一个拉曼光谱去噪网页的**模块化应用**（v0.4：在 v0.3 基础上新增定量指标、谱库匹配、多模型对比、批量处理、实验报告、数据增强、交互式图表）。三个人各负责一块，最后合并成完整应用。
+一个拉曼光谱去噪网页的**模块化应用**（v0.5：v0.4 的定量指标/谱库/对比/批量/报告/数据增强之上，新增 DeepSeek 一键接入 `.env` 配置、连通性测试与密钥状态提示）。三个人各负责一块，最后合并成完整应用。
 
 ---
 
@@ -13,6 +13,7 @@ raman-denoise/
 ├── index.html              # 页面骨架（A）
 ├── server.js               # 静态服务 + LLM 后端代理（A，v0.3 新增）
 ├── package.json            # npm start 启动脚本（A，v0.3 新增）
+├── .env.example            # 服务端环境变量模板（DEEPSEEK_API_KEY 等，A，v0.5 新增）
 ├── README.md               # 本协作说明（A）
 ├── .gitignore              # 忽略 node_modules、data/ 密钥配置等（A）
 ├── css/
@@ -120,7 +121,8 @@ raman-denoise/
 
 1. 维护 `index.html` 与 `style.css` 的整体风格与响应式。
 2. 在 `config.js` 登记新增字段或事件，并同步给 B、C。
-3. 最后一次 `main.js` 串联 + 联调 + 部署。
+3. 维护 `server.js`（后端代理、`.env` 读取、密钥加密）与 `ai-analysis-module.js` 的 LLM 调用部分。
+4. 最后一次 `main.js` 串联 + 联调 + 部署。
 
 ---
 
@@ -245,6 +247,40 @@ DeepSeek / OpenAI / 自定义兼容接口
 - Savitzky-Golay：按 (窗口, 阶数) 现场解最小二乘生成卷积核（任意 3–41 窗口 / 1–5 阶），不再是固定 9 点；
 - 中值：任意奇数核；深度学习：占位实现（对去噪残差自适应缩放），接口不变可替换为 ONNX；
 - `Raman.Filters.waveletDecompose(y, params)` 返回 `{ y, levels[], sigma, threshold }`，做「小波去噪可解释」页面时直接可用。
+
+---
+
+## 四·八、DeepSeek 嵌入指南（三步启用，v0.5）
+
+**为什么之前"看起来没嵌入"**：v0.3 已经把 LLM 调用改成了后端代理（`server.js` 的 `/api/ai/analyze`），但服务端**从未配置过 API Key**，所以点「AI 深度分析」只会提示"服务端尚未配置密钥"。代码是通的，缺的是那把 Key。
+
+现在提供**两种**启用方式，任选其一（推荐方式 A，重启后自动生效）：
+
+### 方式 A：在 `.env` 里配置（最简单）
+```bash
+cd raman-denoise
+cp .env.example .env            # Windows: copy .env.example .env
+# 编辑 .env，填入：
+# DEEPSEEK_API_KEY=sk-你的DeepSeek密钥
+npm start
+```
+启动日志出现 `已解锁服务商: deepseek` 即表示 DeepSeek 已接入。打开页面，「05 AI 峰分析」右上角状态灯显示 **"后端代理已就绪 · DeepSeek 密钥由服务端保管"**，此时选 DeepSeek 点「AI 深度分析」就会真正调用大模型出报告。
+> `.env` 已在 `.gitignore` 中，密钥不会进 Git；示例模板见 `.env.example`。
+
+### 方式 B：页面上一键解锁（无需碰命令行）
+1. 打开页面 → 「05 AI 峰分析」→ 点「管理员配置」；
+2. 服务商选 **DeepSeek**，在「API Key」粘贴密钥（口令留空，系统自动生成管理员口令并显示一次，请自行保存）；
+3. 点 **「一键解锁并保存密钥」** → 状态灯变绿 → 点 **「测试当前服务商连接」** 确认可用（会真实发一条最小请求，显示耗时）。
+密钥用管理员口令派生 AES-256-GCM 加密后存在 `data/server-config.json`（已 `.gitignore`），**不进 Git、不下发浏览器**。
+
+### 可选模型
+- 默认 `deepseek-chat`（V3，性价比高）；也可改成 `deepseek-reasoner`（R1，推理更强但更慢）。
+- 还支持 OpenAI（`OPENAI_API_KEY` / `gpt-4o-mini`）与任意 OpenAI 兼容接口（选"自定义兼容接口"，管理员填地址）。
+
+### 已就绪的验证接口
+- `GET  /api/ai/status` → `{proxy:true, unlocked:["deepseek"], ...}`（不含密钥）；
+- `POST /api/ai/ping` → `{ok:true, latency: ms}`（用服务端密钥发最小请求测试连通性）；
+- `POST /api/ai/analyze` → 代理转发 `/chat/completions`，服务端附加 `Authorization: Bearer <Key>`。
 
 ---
 

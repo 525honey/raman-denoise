@@ -46,6 +46,15 @@
     custom:   { name: '自定义兼容接口', url: '', model: '' }
   };
 
+  // 从服务端 /api/ai/status 读取「已就绪」状态，返回 { unlocked:[], readyFor: 当前服务商是否可用 }
+  async function fetchProxyStatus() {
+    const resp = await fetch('/api/ai/status', { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (!data.proxy) throw new Error('非代理模式');
+    return data;
+  }
+
   const AI = {
     init() {
       this.peakTable = document.getElementById('ai-peak-table');
@@ -63,19 +72,26 @@
       this.adminUrl = document.getElementById('ai-admin-url');
       this.adminUrlRow = document.getElementById('ai-admin-url-row');
       this.saveConfigBtn = document.getElementById('ai-save-config-btn');
+      this.quickKey = document.getElementById('ai-quick-key');
+      this.quickToken = document.getElementById('ai-quick-token');
+      this.quickBtn = document.getElementById('ai-quick-btn');
+      this.pingBtn = document.getElementById('ai-ping-btn');
       this.loadConfig();
 
-      this.provider.addEventListener('change', () => this.applyProvider(true));
+      this.provider.addEventListener('change', () => { this.applyProvider(true); this.checkProxyStatus(); });
       this.analyzeBtn.addEventListener('click', () => this.analyzeWithLLM());
       this.localBtn.addEventListener('click', () => this.showLocalReport());
       this.model.addEventListener('change', () => this.saveConfig());
       document.getElementById('ai-admin-entry').addEventListener('click', () => {
         this.adminBox.style.display = this.adminBox.style.display === 'none' ? 'block' : 'none';
+        if (this.adminBox.style.display === 'block') this.syncAdminForm();
       });
       document.getElementById('ai-admin-close').addEventListener('click', () => {
         this.adminBox.style.display = 'none';
       });
       this.saveConfigBtn.addEventListener('click', () => this.saveServerConfig());
+      this.quickBtn.addEventListener('click', () => this.quickUnlock());
+      this.pingBtn.addEventListener('click', () => this.pingProvider());
 
       this.checkProxyStatus();
       R.Bus.on(R.EVENTS.RESULT_READY, payload => {
@@ -290,20 +306,101 @@
     },
 
     async checkProxyStatus() {
+      const pv = this.provider.value;
+      const pName = (PROVIDERS[pv] && PROVIDERS[pv].name) || pv;
       try {
-        const resp = await fetch('/api/ai/status', { cache: 'no-store' });
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const data = await resp.json();
-        if (!data.proxy) throw new Error('非代理模式');
-        if (data.unlocked.includes(this.provider.value)) {
-          this.setProxyStatus('ready', '后端代理已就绪 · ' + PROVIDERS[this.provider.value].name + ' 密钥由服务端保管');
+        const data = await fetchProxyStatus();
+        this.serverStatus = data;
+        if (data.unlocked.includes(pv)) {
+          this.setProxyStatus('ready', '后端代理已就绪 · ' + pName + ' 密钥由服务端保管');
+        } else if (data.unlocked.length) {
+          this.setProxyStatus('ready', '其他服务商已就绪（' + data.unlocked.join(' / ') + '）· 请切换服务商，或配置 ' + pName);
         } else if (data.hasStoredConfig) {
-          this.setProxyStatus('warn', '服务端已保存密钥但服务已重启，请管理员输入口令解锁');
+          this.setProxyStatus('warn', '服务端已保存密钥但服务已重启，请管理员输入口令解锁（或在 .env 中配置 DEEPSEEK_API_KEY）');
         } else {
-          this.setProxyStatus('warn', '服务端尚未配置密钥，请点「管理员配置」设置');
+          this.setProxyStatus('warn', '服务端尚未配置密钥：请在输入框填入 DeepSeek API Key 点「一键解锁」，或在 .env 配置 DEEPSEEK_API_KEY');
         }
       } catch (e) {
         this.setProxyStatus('error', '未检测到后端代理：请通过 Node 服务（npm start）访问，纯静态打开无法使用 AI 深度分析');
+      }
+    },
+
+    /* 管理员配置区随服务商切换：自定义接口才显示地址行；非自定义提供「一键解锁」 */
+    syncAdminForm() {
+      const pv = this.provider.value;
+      const quickRow = document.getElementById('ai-quick-row');
+      if (quickRow) quickRow.style.display = pv === 'custom' ? 'none' : 'block';
+      const saveRow = document.getElementById('ai-save-row');
+      if (saveRow) saveRow.style.display = pv === 'custom' ? 'grid' : 'none';
+      const saveRowActions = document.getElementById('ai-save-row-actions');
+      if (saveRowActions) saveRowActions.style.display = pv === 'custom' ? 'flex' : 'none';
+      if (this.adminUrlRow) this.adminUrlRow.style.display = pv === 'custom' ? 'block' : 'none';
+      const hint = document.getElementById('ai-admin-hint');
+      if (hint) {
+        hint.textContent = pv === 'custom'
+          ? '自定义接口：把管理员口令与接口地址保存到服务端，密钥加密存储、不进 Git、不下发浏览器。'
+          : '密钥用管理员口令加密后保存在服务端，不进 Git、不下发浏览器；普通用户只需点「AI 深度分析」。首次设置只需填 Key，口令会自动生成。';
+      }
+    },
+
+    /* 一键解锁 / 保存 DeepSeek（或 OpenAI）密钥：口令留空时自动生成一个（只显示一次） */
+    async quickUnlock() {
+      const pv = this.provider.value;
+      const apiKey = this.quickKey.value.trim();
+      if (!apiKey) {
+        this.output.innerHTML = '<span class="ai-placeholder">请先在上方输入框粘贴 ' + escapeHtml((PROVIDERS[pv] || {}).name || pv) + ' 的 API Key</span>';
+        return;
+      }
+      this.quickBtn.disabled = true;
+      try {
+        let adminToken = this.quickToken.value.trim();
+        const autoToken = !adminToken;
+        if (autoToken) adminToken = 'rk-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+        const resp = await fetch('/api/ai/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ adminToken, provider: pv, apiKey, model: this.model.value.trim() })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || ('HTTP ' + resp.status));
+        this.quickKey.value = '';
+        if (autoToken) {
+          this.quickToken.value = adminToken;
+          this.output.innerHTML = renderMarkdown(
+            '### 已启用 ' + ((PROVIDERS[pv] || {}).name || pv) + ' 后端代理\n\n' +
+            '密钥已用管理员口令加密后保存在服务端，浏览器不再接触 Key。\n\n' +
+            '- 系统自动生成的管理员口令：**' + escapeHtml(adminToken) + '**（只显示这一次，请自行保存）\n' +
+            '- 重启服务后想恢复密钥：在此处填入口令（Key 留空）点「一键解锁」即可。'
+          );
+        } else {
+          this.output.innerHTML = '<span class="ai-placeholder">' + escapeHtml(data.message || '服务端密钥配置成功') + '</span>';
+        }
+        await this.checkProxyStatus();
+      } catch (err) {
+        this.output.innerHTML = '<span class="ai-error">配置失败：' + escapeHtml(err.message) + '</span>';
+      } finally {
+        this.quickBtn.disabled = false;
+      }
+    },
+
+    /* 用服务端已保存的密钥发一条最小请求，验证 Key 是否真的可用 */
+    async pingProvider() {
+      this.pingBtn.disabled = true;
+      this.output.innerHTML = '<span class="ai-placeholder">正在通过服务端测试连通性…</span>';
+      try {
+        const resp = await fetch('/api/ai/ping', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: this.provider.value, model: this.model.value.trim() })
+        });
+        const data = await resp.json();
+        if (!data.ok) throw new Error(data.error || ('HTTP ' + resp.status));
+        this.output.innerHTML = '<span class="ai-placeholder" style="color:#34d399">✓ ' + escapeHtml(PROVIDERS[this.provider.value].name) +
+          ' 连接正常（模型 ' + escapeHtml(data.model) + '，耗时 ' + data.latency + ' ms）</span>';
+      } catch (err) {
+        this.output.innerHTML = '<span class="ai-error">测试失败：' + escapeHtml(err.message) + '</span>';
+      } finally {
+        this.pingBtn.disabled = false;
       }
     },
 
