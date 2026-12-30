@@ -81,6 +81,36 @@ body {
   background: var(--ok); box-shadow: 0 0 10px var(--ok);
   animation: pulse 2s infinite;
 }
+/* ---------- 页头用户菜单（登录状态） ---------- */
+.header-right { display: flex; align-items: center; gap: 12px; }
+.header-right .header-status { flex: 0 0 auto; }
+.user-menu { position: relative; display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; }
+.user-menu[hidden] { display: none; }
+.user-name { color: var(--cyan); letter-spacing: 0.5px; }
+.user-btn {
+  background: transparent; border: 1px solid var(--line); color: var(--text-dim);
+  border-radius: 6px; padding: 4px 9px; font-size: 11px; font-family: var(--mono); cursor: pointer;
+}
+.user-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+.pass-box {
+  position: absolute; right: 0; top: 34px; z-index: 40; width: 240px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+.pass-box[hidden] { display: none; }
+.pass-box .field-label { font-size: 11px; color: var(--text-dim); }
+.pass-box input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 12px; outline: none; }
+.pass-box input:focus { border-color: var(--cyan); }
+.pass-actions { display: flex; gap: 8px; }
+.pass-actions .btn { flex: 1; padding: 6px 10px; font-size: 12px; }
+.pass-msg { min-height: 16px; font-size: 11px; }
+.pass-msg.ok { color: var(--ok); }
+.pass-msg.err { color: #f87171; }
+@media (max-width: 680px) {
+  .header-right { gap: 6px; }
+  .user-name { display: none; }
+}
 @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
 
 /* ---------- Hero ---------- */
@@ -525,6 +555,29 @@ input[type="range"]::-moz-range-thumb {
 .report-btns .btn { padding: 8px 12px; font-size: 11px; }
 .empty-note { color: var(--text-mute); font-family: var(--mono); font-size: 11px; }
 
+/* ---------- v0.6：多模态 / 批量 AI / 云端谱库 / 历史工具 ---------- */
+.ai-vision-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; margin-top: 10px;
+  background: var(--panel-2);
+}
+.ai-vision-row .field-label { font-size: 11px; color: var(--text-dim); font-family: var(--mono); }
+.ai-vision-row select { flex: 1 1 160px; min-width: 140px; }
+.ai-vision-row .btn { padding: 7px 12px; font-size: 11px; }
+.ai-vision-tag {
+  display: inline-block; margin-bottom: 8px; padding: 2px 8px; border-radius: 10px;
+  border: 1px solid var(--cyan-dim); color: var(--cyan); font-family: var(--mono); font-size: 10px;
+}
+.batch-ai-out { margin-top: 10px; }
+.batch-ai-out .ai-subhead { margin-top: 4px; }
+.batch-ai-fail td { color: #f87171; }
+.cloud-lib-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
+.cloud-lib-row .btn { padding: 6px 12px; font-size: 11px; }
+.cloud-lib-ok { color: var(--ok); }
+.cloud-lib-warn { color: #fbbf24; }
+.history-tools { display: flex; align-items: center; gap: 10px; }
+.history-tools .btn { padding: 5px 10px; font-size: 11px; }
+#history-body .link-btn { font-size: 11px; }
 @media (max-width: 1100px) {
   .sim-body, .ai-body { grid-template-columns: 1fr; }
   .sim-grid { grid-template-columns: repeat(2, 1fr); }

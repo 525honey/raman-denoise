@@ -20,7 +20,25 @@
           <div data-page-node-id="RyM40HOImHiic0lJufWJ3g" class="brand-sub">拉曼光谱智能去噪平台</div>
         </div>
       </div>
-      <div class="header-status"><span class="status-dot"></span><span id="system-status">系统就绪</span></div>
+      <div class="header-right">
+        <div class="header-status"><span class="status-dot"></span><span id="system-status">系统就绪</span></div>
+        <div class="user-menu" id="user-menu" hidden>
+          <span class="user-name" id="user-name">用户</span>
+          <button type="button" class="user-btn" id="change-pass-btn" title="修改密码">改密</button>
+          <button type="button" class="user-btn" id="logout-btn" title="退出登录">退出</button>
+          <div class="pass-box" id="pass-box" hidden>
+            <label class="field-label" for="pass-old">原密码</label>
+            <input type="password" id="pass-old" class="select-ctrl" autocomplete="current-password">
+            <label class="field-label" for="pass-new">新密码（至少 6 位）</label>
+            <input type="password" id="pass-new" class="select-ctrl" autocomplete="new-password">
+            <div class="pass-actions">
+              <button type="button" class="btn btn-primary" id="pass-save">保存</button>
+              <button type="button" class="btn btn-ghost" id="pass-cancel">取消</button>
+            </div>
+            <div class="pass-msg" id="pass-msg"></div>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -285,11 +303,15 @@
           </div>
           <p class="hint">悬停峰表行可在曲线图上高亮峰位；点击某行查看该峰详细归属与谱库候选。</p>
           <div class="ai-subhead"><span>谱库匹配 Top-5</span><span class="hint">内置 18 种常见物质</span></div>
+          <div class="cloud-lib-row">
+            <button type="button" class="btn btn-outline" id="cloud-lib-btn" title="检索云端谱库（需在服务端配置 LIBRARY_API_URL）">云端谱库检索</button>
+            <span class="hint" id="cloud-lib-status">可选：配置 LIBRARY_API_URL 后可用，未配置时用内置谱库</span>
+          </div>
           <div class="match-summary" id="match-summary"><span class="hint">等待峰检测结果…</span></div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>#</th><th>候选物相</th><th>匹配度</th><th>特征峰覆盖</th><th>平均峰位误差</th></tr></thead>
-              <tbody id="match-table-body"><tr><td colspan="5" class="ai-empty">执行去噪后自动匹配</td></tr></tbody>
+              <thead><tr><th>#</th><th>候选物相</th><th>匹配度</th><th>特征峰覆盖</th><th>平均峰位误差</th><th>来源</th></tr></thead>
+              <tbody id="match-table-body"><tr><td colspan="6" class="ai-empty">执行去噪后自动匹配</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -348,6 +370,15 @@
             <button data-page-node-id="iNCrL0JpjbW1PETemwEww8" type="button" class="btn btn-ghost" id="ai-local-btn">本地解读（免 Key）</button>
             <button data-page-node-id="g9wsUCwZUV8wbvnamKtLXh" type="button" class="btn btn-primary" id="ai-analyze-btn">AI 深度分析</button>
             <button type="button" class="btn btn-ghost ai-admin-entry" id="ai-admin-entry">管理员配置</button>
+          </div>
+          <div class="ai-vision-row">
+            <label class="field-label" for="ai-vision-provider">多模态看图分析</label>
+            <select id="ai-vision-provider" class="select-ctrl">
+              <option value="auto">自动（已配置的视觉模型）</option>
+              <option value="openai">OpenAI · gpt-4o-mini</option>
+              <option value="custom">自定义视觉接口</option>
+            </select>
+            <button type="button" class="btn btn-outline" id="ai-vision-btn" title="把光谱图渲染成 PNG，连同峰表一起交给视觉大模型">上传光谱图让 AI 看图分析</button>
           </div>
           <div data-page-node-id="Ne2CFQ32F1KCZHDX7FOSKS" class="ai-output" id="ai-output">
             <span data-page-node-id="agghfxLxtEc2iOPBfPCutY" class="ai-placeholder">去噪完成后，点击「本地解读」或「AI 深度分析」生成峰归属报告</span>
@@ -418,9 +449,11 @@
           <button type="button" class="btn btn-ghost" id="batch-add-current-btn">加入当前光谱</button>
           <button type="button" class="btn btn-primary" id="batch-run-btn">批量处理（用当前模型/参数）</button>
           <button type="button" class="btn btn-outline" id="batch-export-btn">导出指标 CSV</button>
+          <button type="button" class="btn btn-outline" id="batch-ai-btn" title="用当前 AI 配置逐条生成峰位解读并汇总">AI 批量峰分析</button>
           <button type="button" class="btn btn-ghost" id="batch-clear-btn">清空</button>
           <span class="hint" id="batch-status">可多选文件拖入或点击「加入当前光谱」</span>
         </div>
+        <div class="batch-ai-out" id="batch-ai-output" hidden></div>
         <div class="metrics" id="batch-summary"></div>
         <div class="table-wrap">
           <table class="data-table">
@@ -436,15 +469,18 @@
       <div class="panel-head">
         <div>
           <div class="panel-tag">09 / HISTORY · 处理历史</div>
-          <h2>本次会话的处理记录</h2>
+          <h2>处理记录（已持久保存）</h2>
         </div>
-        <span class="panel-owner" id="history-count">0 条</span>
+        <div class="history-tools">
+          <span class="panel-owner" id="history-count">0 条</span>
+          <button type="button" class="btn btn-ghost" id="history-clear-btn">清空历史</button>
+        </div>
       </div>
       <div class="aux-body">
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>时间</th><th>来源</th><th>模型</th><th>SNR 提升</th><th>峰数</th></tr></thead>
-            <tbody id="history-body"><tr><td colspan="5" class="ai-empty">暂无记录</td></tr></tbody>
+            <thead><tr><th>时间</th><th>来源</th><th>模型</th><th>SNR 提升</th><th>峰数</th><th>操作</th></tr></thead>
+            <tbody id="history-body"><tr><td colspan="6" class="ai-empty">暂无记录</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -452,7 +488,7 @@
   </main>
 
   <footer data-page-node-id="hdrKHGfeLgSgkwd8hbxmZL" class="site-footer">
-    <span data-page-node-id="pEcnPPWdATd1qyCGbBIcZK">Raman Denoise Lab · v0.4</span>
+    <span data-page-node-id="pEcnPPWdATd1qyCGbBIcZK">Raman Denoise Lab · v0.6</span>
     
   </footer>
 
@@ -461,6 +497,7 @@
   <script src="js/filter-lab.js"></script>
   <script src="js/spectral-chart.js"></script>
   <script src="js/spectral-library.js"></script>
+  <script src="js/library-cloud.js"></script>
   <script data-page-node-id="wsv0uv6jKZeeTbmHDEC4t0" src="js/input-module.js"></script>
   <script data-page-node-id="R1MahmLs6G20cUnfOtjrtx" src="js/model-module.js"></script>
   <script data-page-node-id="qWsXsl83SUCiHhwql7LH37" src="js/param-module.js"></script>
@@ -469,6 +506,7 @@
   <script data-page-node-id="cWcYHNe2RlesEJXMgJ2NoZ" src="js/ai-analysis-module.js"></script>
   <script src="js/report-module.js"></script>
   <script src="js/batch-module.js"></script>
+  <script src="js/auth-module.js"></script>
   <script data-page-node-id="W3V359sMbD0CTWDH8urlKK" src="js/main.js"></script>
 
 

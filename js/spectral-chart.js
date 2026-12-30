@@ -116,6 +116,59 @@
       this._draw();
     }
 
+    /* 把当前 SVG 图表导成 PNG dataURL（给多模态大模型看图用）；失败返回 null */
+    toPngDataUrl(scale) {
+      return new Promise(resolve => {
+        try {
+          if (!this.svg || !this.series.length) { resolve(null); return; }
+          const s = scale || 2;
+          const d = this._dims();
+          const w = Math.max(320, Math.round(d.w * s));
+          const h = Math.max(180, Math.round(d.h * s));
+          const clone = this.svg.cloneNode(true);
+          clone.setAttribute('xmlns', NS);
+          clone.setAttribute('width', w);
+          clone.setAttribute('height', h);
+          clone.setAttribute('viewBox', '0 0 ' + d.w + ' ' + d.h);
+          // 深色背景（模型看图更清楚），用 rect 垫在最底层
+          const bg = document.createElementNS(NS, 'rect');
+          bg.setAttribute('x', '0'); bg.setAttribute('y', '0');
+          bg.setAttribute('width', d.w); bg.setAttribute('height', d.h);
+          bg.setAttribute('fill', '#0a1420');
+          clone.insertBefore(bg, clone.firstChild);
+          // 内联样式：SVG 文本/网格依赖 CSS 类，导出时换成属性
+          clone.querySelectorAll('text').forEach(t => {
+            const cls = t.getAttribute('class') || '';
+            t.setAttribute('fill', /sc-axis/.test(cls) ? '#7f93a8' : '#e6f1ff');
+            t.setAttribute('font-family', 'Segoe UI, Microsoft YaHei, sans-serif');
+            t.setAttribute('font-size', '11');
+          });
+          clone.querySelectorAll('line').forEach(l => {
+            const cls = l.getAttribute('class') || '';
+            if (!l.getAttribute('stroke') && /sc-grid/.test(cls)) l.setAttribute('stroke', 'rgba(120,150,180,0.16)');
+            if (!l.getAttribute('stroke') && /sc-axis-line/.test(cls)) l.setAttribute('stroke', '#3b5370');
+          });
+          const xml = '<?xml version="1.0" encoding="UTF-8"?>' + new XMLSerializer().serializeToString(clone);
+          const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = w; canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#0a1420'; ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              URL.revokeObjectURL(url);
+              resolve(canvas.toDataURL('image/png'));
+            } catch (e) { URL.revokeObjectURL(url); resolve(null); }
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+          img.src = url;
+        } catch (e) { resolve(null); }
+      });
+    }
+
     resetZoom() {
       this.view = { xmin: null, xmax: null };
       this._draw();

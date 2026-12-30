@@ -92,6 +92,8 @@
       this.saveConfigBtn.addEventListener('click', () => this.saveServerConfig());
       this.quickBtn.addEventListener('click', () => this.quickUnlock());
       this.pingBtn.addEventListener('click', () => this.pingProvider());
+      const vBtn = document.getElementById('ai-vision-btn');
+      if (vBtn) vBtn.addEventListener('click', () => this.analyzeVision());
 
       this.checkProxyStatus();
       R.Bus.on(R.EVENTS.RESULT_READY, payload => {
@@ -511,6 +513,98 @@
       } finally {
         this.analyzeBtn.disabled = false;
       }
+    },
+
+    /* ---------- 多模态：把光谱图渲染成 PNG，连同峰表交给视觉大模型 ---------- */
+    async analyzeVision() {
+      const peaks = R.State.peaks;
+      if (!peaks || !peaks.length) {
+        this.output.innerHTML = '<span class="ai-error">请先载入信号并执行去噪</span>';
+        return;
+      }
+      const outChart = R.Output && R.Output.chart;
+      const vBtn = document.getElementById('ai-vision-btn');
+      if (!outChart || !outChart.toPngDataUrl) {
+        this.output.innerHTML = '<span class="ai-error">当前结果图表不支持导出图片</span>';
+        return;
+      }
+      vBtn.disabled = true;
+      this.output.innerHTML = '<span class="ai-placeholder">正在渲染光谱图并交给视觉大模型…</span>';
+      try {
+        const dataUrl = await outChart.toPngDataUrl(2);
+        if (!dataUrl) throw new Error('图表渲染失败（请确认结果图已显示）');
+        const sel = document.getElementById('ai-vision-provider');
+        let provider = sel ? sel.value : 'auto';
+        if (provider === 'auto') {
+          provider = (this.serverStatus && this.serverStatus.vision && this.serverStatus.vision[0]) || 'openai';
+        }
+        const acq = R.State.acquisition || {};
+        const mt = R.State.metrics || {};
+        const textPart = '这是一张去噪后的拉曼光谱图（横轴拉曼位移 cm⁻¹，纵轴强度），图中标注了自动检测到的峰位。' +
+          '采集条件：激光 ' + (acq.laser || '未知') + ' nm，积分 ' + (acq.integration || '未知') + ' s；去噪模型 ' + (R.State.model || '未知') +
+          '，SNR 提升 ' + (mt.snrGain == null ? '未知' : mt.snrGain.toFixed(1) + ' dB') + '。\n' +
+          '检测到的峰（峰位/强度/FWHM/置信度/初判）：' + JSON.stringify(peaks.map(p => ({ x: p.x, y: p.y, fwhm: p.fwhm, conf: p.confidence, hint: p.assignment }))) + '\n' +
+          '请结合图像形态（基线、噪声、峰形、肩峰、可能的伪峰）给出中文解读：1) 图中可见的主要峰及其归属；2) 人与机器检测结果是否一致；' +
+          '3) 图谱质量评价；4) 若有宽包/荧光背景/异常尖峰请指出位置。';
+        const resp = await fetch('/api/ai/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            provider: provider,
+            messages: [
+              { role: 'system', content: '你是严谨的拉曼光谱分析专家，使用中文回答，看图时只描述确实可见的内容，不作无依据断言。' },
+              { role: 'user', content: [
+                { type: 'text', text: textPart },
+                { type: 'image_url', image_url: { url: dataUrl } }
+              ] }
+            ],
+            temperature: 0.2
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error && data.error.message ? data.error.message : ('HTTP ' + resp.status));
+        }
+        const text = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if (!text) throw new Error('接口未返回分析内容');
+        R.State.lastReport = text;
+        R.State.lastReportKind = 'vision';
+        this.output.innerHTML = '<div class="ai-vision-tag">多模态看图分析 · ' + escapeHtml(provider) + '</div>' + renderMarkdown(text);
+      } catch (err) {
+        this.output.innerHTML = '<span class="ai-error">多模态调用失败：' + escapeHtml(err.message) +
+          '<br>多模态需要视觉模型：请在管理员配置里选 OpenAI（gpt-4o-mini）或自定义视觉接口；DeepSeek 目前不支持图片输入。</span>';
+      } finally {
+        vBtn.disabled = false;
+      }
+    },
+
+    /* 单条光谱的极简峰解读（批量 AI 用）：返回一段中文文本 */
+    async quickAnalyze(spec, opts) {
+      const peaks = this.detectPeaks(spec);
+      if (!peaks.length) return '未检测到明显峰';
+      const o = opts || {};
+      const provider = (this.serverStatus && this.serverStatus.unlocked && this.serverStatus.unlocked[0]) || 'deepseek';
+      const model = provider === 'deepseek' ? 'deepseek-chat' : '';
+      const prompt = '这是从拉曼光谱中自动检测出的峰（峰位 cm⁻¹ / 强度 / 半高宽 / 置信度 / 初判），请用 2–4 句中文给出：主要归属、可能的样品物相、以及任何不确定性。\n' +
+        JSON.stringify(peaks.map(p => ({ x: p.x, y: p.y, fwhm: p.fwhm, conf: p.confidence, hint: p.assignment })));
+      const resp = await fetch('/api/ai/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider, model,
+          messages: [
+            { role: 'system', content: '你是严谨的拉曼光谱分析专家，使用中文回答，简明扼要，不作无依据断言。' },
+            { role: 'user', content: prompt }
+          ],
+          temperature: 0.2,
+          max_tokens: 300
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error && data.error.message ? data.error.message : ('HTTP ' + resp.status));
+      const text = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (!text) throw new Error('接口未返回分析内容');
+      return text.trim();
     }
   };
 

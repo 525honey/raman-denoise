@@ -33,8 +33,39 @@
       // 指标更新
       R.Bus.on(R.EVENTS.METRICS_READY, m => this.renderMetrics(m));
 
-      // 历史
+      // 历史：启动时先恢复上次保存的记录并渲染（只恢复一次，避免重复 init 叠加）
+      if (!Report._loaded) {
+        loadHistory();
+        Report._loaded = true;
+      }
+      this.renderHistory(R.State.history || []);
       R.Bus.on('history:updated', list => this.renderHistory(list));
+      const hClear = document.getElementById('history-clear-btn');
+      if (hClear) hClear.addEventListener('click', () => {
+        R.State.history.length = 0;
+        saveHistory();
+        R.Bus.emit('history:updated', R.State.history);
+      });
+      if (this.el.historyBody) {
+        this.el.historyBody.addEventListener('click', e => {
+          const btn = e.target.closest('[data-history-model]');
+          if (!btn) return;
+          // 回填：切到该记录的模型与参数
+          try {
+            const rec = JSON.parse(btn.dataset.historyJson || '{}');
+            if (rec.model && R.Model.getModels()[rec.model]) {
+              const radio = document.querySelector('input[name="denoise-model"][value="' + rec.model + '"]');
+              if (radio && !radio.checked) {
+                radio.checked = true;
+                R.State.model = rec.model;
+                R.Bus.emit(R.EVENTS.MODEL_CHANGED, { id: rec.model, name: R.Model.getModels()[rec.model].name, params: R.Model.getModels()[rec.model].params });
+              }
+              if (R.Params && R.Params.apply) R.Params.apply(rec.model, rec.params || {});
+              R.Bus.emit(R.EVENTS.PARAMS_CHANGED, rec.params || {});
+            }
+          } catch (err) { /* 忽略损坏记录 */ }
+        });
+      }
 
       // 多模型对比按钮
       const cmpBtn = document.getElementById('compare-btn');
@@ -69,7 +100,7 @@
       const body = this.el.matchBody;
       if (!body) return;
       if (!top || !top.length) {
-        body.innerHTML = '<tr><td colspan="5" class="ai-empty">暂无峰数据，执行去噪后自动匹配</td></tr>';
+        body.innerHTML = '<tr><td colspan="6" class="ai-empty">暂无峰数据，执行去噪后自动匹配</td></tr>';
       } else {
         body.innerHTML = top.map((m, i) => {
           const bar = '<span class="match-bar"><i style="width:' + m.score + '%"></i></span>';
@@ -79,6 +110,7 @@
             '<td class="mono">' + m.score + bar + '</td>' +
             '<td class="mono">' + m.coverage + '%</td>' +
             '<td class="mono">' + (m.meanErr == null ? '—' : m.meanErr + ' cm⁻¹') + '</td>' +
+            '<td class="mono">' + (m.source === 'cloud' ? '云端' : '内置') + '</td>' +
             '</tr>';
         }).join('');
       }
@@ -154,17 +186,19 @@
       if (!body) return;
       if (this.el.historyCount) this.el.historyCount.textContent = list.length + ' 条';
       if (!list.length) {
-        body.innerHTML = '<tr><td colspan="5" class="ai-empty">暂无记录</td></tr>';
+        body.innerHTML = '<tr><td colspan="6" class="ai-empty">暂无记录</td></tr>';
         return;
       }
       body.innerHTML = list.map(h => {
         const m = h.metrics || {};
+        const payload = JSON.stringify({ model: h.model, params: h.params || {} }).replace(/"/g, '&quot;');
         return '<tr>' +
           '<td class="mono">' + h.time.slice(11) + '</td>' +
           '<td class="mono">' + R.Utils.escapeHtml(h.source) + '</td>' +
           '<td>' + R.Utils.escapeHtml(h.modelName) + '</td>' +
           '<td class="mono">' + (m.snrGain >= 0 ? '+' : '') + (m.snrGain == null ? '—' : m.snrGain.toFixed(1)) + ' dB</td>' +
           '<td class="mono">' + h.peaks + ' 峰</td>' +
+          '<td><button type="button" class="link-btn" data-history-model="' + R.Utils.escapeHtml(h.model || '') + '" data-history-json="' + payload + '" title="回填该记录的模型与参数">回填</button></td>' +
           '</tr>';
       }).join('');
     },
@@ -306,6 +340,26 @@
 
   function fmt(v, d) { return v == null ? '—' : Number(v).toFixed(d == null ? 1 : d); }
   function esc2(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  /* 处理历史持久化：保存到 localStorage，刷新/重开浏览器后仍保留（最多 30 条） */
+  function saveHistory() {
+    try {
+      const list = (R.State.history || []).slice(0, 30);
+      localStorage.setItem('raman_history', JSON.stringify(list));
+    } catch (e) { /* 隐私模式或超限时忽略 */ }
+  }
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem('raman_history');
+      if (!raw) return;
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length) {
+        R.State.history = arr.concat(R.State.history || []).slice(0, 30);
+      }
+    } catch (e) { /* 损坏记录忽略 */ }
+  }
+  Report._saveHistory = saveHistory;
+  Report._loadHistory = loadHistory;
   function setHint(text) {
     const el = document.getElementById('report-hint');
     if (el) el.textContent = text;

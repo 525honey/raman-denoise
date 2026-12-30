@@ -20,9 +20,12 @@
         summary: document.getElementById('batch-summary')
       };
       this.items = []; // { name, spec }
+      this.aiOut = document.getElementById('batch-ai-output');
+      this.aiBtn = document.getElementById('batch-ai-btn');
       if (this.el.runBtn) this.el.runBtn.addEventListener('click', () => this.run());
-      if (this.el.clearBtn) this.el.clearBtn.addEventListener('click', () => { this.items = []; this.results = []; this.render(); });
+      if (this.el.clearBtn) this.el.clearBtn.addEventListener('click', () => { this.items = []; this.results = []; this.aiResults = null; if (this.aiOut) { this.aiOut.hidden = true; this.aiOut.innerHTML = ''; } this.render(); });
       if (this.el.exportBtn) this.el.exportBtn.addEventListener('click', () => this.exportCSV());
+      if (this.aiBtn) this.aiBtn.addEventListener('click', () => this.runAI());
       if (this.el.addBtn) this.el.addBtn.addEventListener('click', () => {
         if (!R.State.raw) return this.status('请先载入一条光谱');
         const name = (R.State.raw.meta && R.State.raw.meta.source) || ('spectrum_' + (this.items.length + 1));
@@ -113,17 +116,60 @@
     exportCSV() {
       const results = this.results || [];
       if (!results.length) { this.status('请先执行批量处理'); return; }
-      const rows = [['name', 'points', 'snr_raw_db', 'snr_den_db', 'snr_gain_db', 'corr', 'r2', 'mse', 'rmse_ref', 'baseline_suppress_pct']];
+      const rows = [['name', 'points', 'snr_raw_db', 'snr_den_db', 'snr_gain_db', 'corr', 'r2', 'mse', 'rmse_ref', 'baseline_suppress_pct', 'ai_summary']];
       results.forEach(r => {
         const m = r.metrics || {};
-        rows.push([r.name, m.points, f(m.snrRaw), f(m.snrDen), f(m.snrGain), f(m.corr, 4), f(m.r2, 4), f(m.mse), f(m.rmseRef), f(m.baselineSuppress)]);
+        const ai = (this.aiResults && this.aiResults[r.name]) || '';
+        rows.push([r.name, m.points, f(m.snrRaw), f(m.snrDen), f(m.snrGain), f(m.corr, 4), f(m.r2, 4), f(m.mse), f(m.rmseRef), f(m.baselineSuppress), csvCell(ai)]);
       });
       R.Utils.download(rows.map(r => r.join(',')).join('\n'), 'raman_batch_metrics.csv', 'text/csv;charset=utf-8');
       this.status('批量指标已导出 CSV');
+    },
+
+    /* 批量 AI：逐条让大模型给出峰解读，汇总成表格（失败的行标红） */
+    async runAI() {
+      if (!this.results || !this.results.length) { this.status('请先点「批量处理」生成去噪结果'); return; }
+      if (!R.AI || !R.AI.quickAnalyze) { this.status('AI 模块不可用'); return; }
+      this.aiResults = this.aiResults || {};
+      this.aiBtn.disabled = true;
+      if (this.aiOut) {
+        this.aiOut.hidden = false;
+        this.aiOut.innerHTML = '<div class="ai-subhead"><span>批量 AI 峰分析</span><span class="hint" id="batch-ai-status">0 / ' + this.results.length + '</span></div><p class="hint">正在逐条调用大模型…</p>';
+      }
+      let done = 0;
+      for (const r of this.results) {
+        try {
+          const text = await R.AI.quickAnalyze(r.den);
+          this.aiResults[r.name] = text;
+        } catch (e) {
+          this.aiResults[r.name] = 'AI 分析失败：' + e.message;
+        }
+        done++;
+        const st = document.getElementById('batch-ai-status');
+        if (st) st.textContent = done + ' / ' + this.results.length;
+        this.renderAI();
+      }
+      this.aiBtn.disabled = false;
+      this.status('批量 AI 峰分析完成：' + done + ' 条');
+    },
+
+    renderAI() {
+      if (!this.aiOut || !this.results) return;
+      const rows = this.results.map(r => {
+        const text = (this.aiResults && this.aiResults[r.name]) || '（等待分析）';
+        const failed = /^AI 分析失败/.test(text);
+        const safe = (R.Utils.escapeHtml ? R.Utils.escapeHtml(text) : text).replace(/\n/g, '<br>');
+        return '<tr' + (failed ? ' class="batch-ai-fail"' : '') + '><td>' + R.Utils.escapeHtml(r.name) + '</td><td>' + safe + '</td></tr>';
+      }).join('');
+      this.aiOut.innerHTML =
+        '<div class="ai-subhead"><span>批量 AI 峰分析</span><span class="hint" id="batch-ai-status">已完成</span></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>样品</th><th>AI 峰解读</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p class="hint">提示：结果会随「导出指标 CSV」一并导出到 ai_summary 列。</p>';
     }
   };
 
   function f(v, d) { return v == null ? '' : Number(v).toFixed(d == null ? 1 : d); }
+  function csvCell(s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"'; }
 
   R.register('Batch', Batch);
 })(window.Raman);

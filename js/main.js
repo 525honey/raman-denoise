@@ -24,21 +24,32 @@
       return;
     }
     setStatus('处理中…', '#22d3ee');
-    setTimeout(() => {
-      const explain = R.Model.explain(R.State.raw, R.State.model, R.State.params);
-      const result = R.makeSpectrum(R.State.raw.x, explain.y,
-        Object.assign({}, R.State.raw.meta, { denoised: true, model: R.State.model }));
+    setTimeout(async () => {
+      const raw = R.State.raw;
+      const model = R.State.model;
+      const params = R.State.params;
+      let explain;
+      if (R.Model.explainAsync) {
+        explain = await R.Model.explainAsync(raw, model, params);
+      } else {
+        explain = R.Model.explain(raw, model, params);
+      }
+      // 期间用户可能换了信号或模型：丢弃过期结果
+      if (R.State.raw !== raw || R.State.model !== model) return;
+      const result = R.makeSpectrum(raw.x, explain.y,
+        Object.assign({}, raw.meta, { denoised: true, model: model, viaBackend: !!explain.viaBackend }));
       R.State.result = result;
       R.State.explain = explain;
       R.State.spectrumSpec = {
-        model: R.State.model,
-        params: Object.assign({}, R.State.params),
+        model: model,
+        params: Object.assign({}, params),
         acquisition: R.State.acquisition || null,
-        modelName: (R.Model.getModels()[R.State.model] || {}).name
+        modelName: (R.Model.getModels()[model] || {}).name
       };
-      R.Bus.emit(R.EVENTS.RESULT_READY, { raw: R.State.raw, result: result, explain: explain });
+      R.Bus.emit(R.EVENTS.RESULT_READY, { raw: raw, result: result, explain: explain });
+      // 先让指标/峰检测跑完（RESULT_READY 同步派发），再写历史，保证历史里带 metrics 与峰数
       recordHistory();
-      setStatus('去噪完成', '#34d399');
+      setStatus(explain.viaBackend ? '去噪完成（后端推理服务）' : '去噪完成', '#34d399');
     }, 30);
   }
 
@@ -56,8 +67,10 @@
       peaks: (R.State.peaks || []).length,
       match: (R.State.match || []).slice(0, 3).map(m => ({ name: m.name, score: m.score }))
     };
+    if (!Array.isArray(R.State.history)) R.State.history = [];
     R.State.history.unshift(entry);
     if (R.State.history.length > 30) R.State.history.length = 30;
+    if (R.Report && R.Report._saveHistory) R.Report._saveHistory();
     R.Bus.emit('history:updated', R.State.history);
   }
 
@@ -104,6 +117,8 @@
     R.AI.init();
     R.Report.init();
     R.Batch.init();
+    if (R.LibraryCloud) R.LibraryCloud.init();
+    R.Auth.init();
 
     // 2. 状态提示
     R.Bus.on(R.EVENTS.SIGNAL_READY, () => setStatus('信号已载入'));

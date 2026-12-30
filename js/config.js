@@ -150,7 +150,7 @@
 
   global.Raman = {
     makeSpectrum, Bus, EVENTS, State, Utils,
-    version: '0.4.0',
+    version: '0.6.0',
     register(name, module) { global.Raman[name] = module; }
   };
 })(window);

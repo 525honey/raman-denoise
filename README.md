@@ -1,6 +1,6 @@
 # Raman Denoise Lab · 协作与拼装说明
 
-一个拉曼光谱去噪网页的**模块化应用**（v0.5：v0.4 的定量指标/谱库/对比/批量/报告/数据增强之上，新增 DeepSeek 一键接入 `.env` 配置、连通性测试与密钥状态提示）。三个人各负责一块，最后合并成完整应用。
+一个拉曼光谱去噪网页的**模块化应用**（v0.6：v0.5 的 DeepSeek 接入之上，新增登录账号密码访问控制、多模态看图分析、批量 AI 峰分析、历史持久化、云端谱库检索、后端去噪插槽）。三个人各负责一块，最后合并成完整应用。
 
 ---
 
@@ -30,9 +30,11 @@ raman-denoise/
     ├── input-module.js     # 输入解析、多文件批量导入（C）
     ├── output-module.js    # 结果输出与下载（C）
     ├── instrument-sim-module.js  # 虚拟仪器仿真采集 + 合成数据增强（C 扩展）
-    ├── ai-analysis-module.js     # 峰检测 + 置信度 + 曲线描述 + 代理调用（B 峰检测 / A·C 接口）
-    ├── report-module.js    # 指标面板/谱库匹配表/对比/报告导出/历史（v0.4，A）
-    └── batch-module.js     # 多样品批量处理与 CSV 汇总（v0.4，C）
+    ├── ai-analysis-module.js     # 峰检测 + 置信度 + 曲线描述 + 代理调用 + 多模态看图（B 峰检测 / A·C 接口）
+    ├── report-module.js    # 指标面板/谱库匹配表/对比/报告导出/历史持久化（v0.4，A）
+    ├── batch-module.js     # 多样品批量处理与 CSV 汇总 + 批量 AI 峰分析（v0.4 / v0.6，C）
+    ├── auth-module.js      # 登录状态 / 用户菜单 / 修改密码（v0.6，A）
+    └── library-cloud.js    # 云端谱库检索（v0.6，A）
 ```
 
 `data/server-config.json`（管理员配置密钥时自动生成）已被 `.gitignore` 忽略，**绝不入库**。
@@ -284,6 +286,52 @@ npm start
 
 ---
 
+## 四·九、v0.6 新增：登录访问控制 + 多模态看图 + 批量 AI + 历史持久化 + 云端谱库 + 后端去噪插槽
+
+### 1. 登录账号密码（访问门槛）
+- **默认账号**：`admin` / `admin123`（首次启动自动创建，账号存 `data/users.json`，密码 scrypt 加盐哈希，不进 Git）。
+- **改初始账号**：在 `.env` 里设 `AUTH_USER` / `AUTH_PASS`（首次启动生效）；或登录后在页面右上角「改密」。
+- **登录后**才能看到页面和调用任何 `/api/*`；未登录访问页面会返回登录页、访问 API 返回 401。
+- 会话用服务端签名的 HttpOnly Cookie（`rdl_sid`，7 天有效），密钥存 `data/session-secret`；连续 5 次输错锁定 1 分钟。
+- 相关接口：`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/status`、`POST /api/auth/change-password`。
+- 临时关闭登录：`.env` 设 `AUTH_ENABLED=0`（仅本地演示用）。
+- 部署到线上后**请务必先改掉默认密码**：页面右上角「改密」，或在 `.env` 里改 `AUTH_PASS` 后重启（改了密码后 `data/users.json` 才是权威，`.env` 的 `AUTH_PASS` 只在首次创建时生效）。
+
+### 2. 多模态看图分析
+- 「05 AI 峰分析」底部新增 **「上传光谱图让 AI 看图分析」**：把当前去噪结果图渲染成 PNG（前端 Canvas 合成），连同峰表一起发给视觉大模型。
+- 需要视觉模型：在「管理员配置」里选 OpenAI（`gpt-4o-mini`）或自定义视觉接口；DeepSeek 文本模型不支持图片。
+- 服务端 `/api/ai/analyze` 已支持 OpenAI 兼容的 `content: [{type:'text'},{type:'image_url'}]` 结构，并校验 data URL。
+
+### 3. 批量 AI 峰分析
+- 「08 批量处理」新增 **「AI 批量峰分析」**：对批量去噪结果逐条调用大模型给出 2–4 句峰解读，汇总成表格；结果会随「导出指标 CSV」写入 `ai_summary` 列。
+
+### 4. 处理历史持久化
+- 历史记录现在写入浏览器 `localStorage`（`raman_history`，最多 30 条），刷新/重开浏览器仍在；每行有「回填」按钮可恢复该记录的模型与参数；面板右上角可「清空历史」。
+
+### 5. 云端谱库检索（可选）
+- 服务端配置 `LIBRARY_API_URL` 后，页面「云端谱库检索」按钮会将峰表发到该地址（`{peaks, limit}` → `{results:[{name,formula,score,coverage,meanErr}]}`），结果表格显示来源列为「云端」；未配置或失败时自动回退内置 18 种谱库。
+- 本地可自建一个简单的 RRUFF 镜像服务，把 `LIBRARY_API_URL` 指过去即可。
+
+### 6. 后端去噪插槽（可选）
+- 服务端配置 `DENOISE_API_URL` 后，模型选「深度学习模型」时 `Model.explainAsync()` 会先 POST `{model, y, params}` 到该地址（期望返回 `{y:[去噪后强度]}`），1.5 秒内无响应/失败则自动回退本地占位算法，页面不卡死。
+- 用于对接 B 的 Python（PyTorch/ONNX）推理服务，接口为一进一出数组，零耦合。
+
+### 本次新增/修改的文件
+```
+js/auth-module.js       # 新增：用户菜单 / 改密 / 退出
+js/library-cloud.js     # 新增：云端谱库检索
+server.js               # 登录鉴权、/api/library/search、/api/denoise、多模态 content 校验
+js/ai-analysis-module.js# 多模态分析 analyzeVision、批量 quickAnalyze
+js/batch-module.js      # 批量 AI 峰分析 runAI
+js/report-module.js     # 历史持久化 + 回填 + 谱库来源列
+js/model-module.js      # explainAsync 后端插槽 + 回退
+js/spectral-chart.js    # toPngDataUrl 图表导出
+js/main.js              # 异步去噪管线、Auth 初始化、历史保存
+index.html / css/style.css / .env.example / package.json(0.6.0)
+```
+
+---
+
 ## 五、本地预览
 
 现在项目是「静态前端 + Node 后端代理」的单端口应用，**请用 Node 启动**（零第三方依赖，无需 npm install）：
@@ -294,7 +342,7 @@ npm start          # 等价于 node server.js，默认监听 3000，支持 PORT 
 # 浏览器打开 http://localhost:3000
 ```
 
-> 直接双击 `index.html`（file://）仍可体验输入、仿真、去噪、峰检测与本地解读，但无法使用需要后端代理的「AI 深度分析」。
+> 直接双击 `index.html`（file://）仍可体验输入、仿真、去噪、峰检测与本地解读，但无法使用需要后端代理的「AI 深度分析」。从 v0.6 起通过 `npm start` 启动时需先登录（默认 `admin` / `admin123`，见「四·九」）。
 
 点击「载入示例光谱」→ 选模型 → 调参数 → 执行去噪 → 下载结果，可跑通完整流程（当前算法为占位实现，逐步替换即可）。
 
